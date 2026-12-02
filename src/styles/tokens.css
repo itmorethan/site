@@ -1,0 +1,62 @@
+/* The only place where colors, spacing, typography, radii and shadows are defined. */
+:root {
+  --color-primary: #1846c7;
+  --color-danger: #ee215b;
+  --color-success: #1b9f5b;
+  --color-warning: #e08a00;
+  --color-accent: #6b4ee6;
+  --color-text: #333333;
+  --color-text-secondary: #5c5c5c;
+  --color-text-muted: #858585;
+  --color-border: #e7e7e7;
+  --color-background: #f7f7f7;
+  --color-surface: #ffffff;
+  --color-on-primary: #ffffff;
+  --color-video: #1f1f24;
+  --color-overlay: rgb(0 0 0 / 55%);
+  --color-on-overlay: #ffffff;
+
+  --font-sans: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --font-size-s: 13px;
+  --font-size-m: 15px;
+  --font-size-l: 20px;
+
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 16px;
+  --space-l: 24px;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 8%);
+
+  --cursor-1: #1846c7;
+  --cursor-2: #ee215b;
+  --cursor-3: #1b9f5b;
+  --cursor-4: #e08a00;
+  --cursor-5: #6b4ee6;
+}
+
+:root[data-theme='dark'] {
+  --color-primary: #6f8ff0;
+  --color-danger: #ff5c86;
+  --color-success: #3cc47e;
+  --color-warning: #f2a93b;
+  --color-accent: #9a85ff;
+  --color-text: #e4e4e7;
+  --color-text-secondary: #b4b4bb;
+  --color-text-muted: #8a8a93;
+  --color-border: #34343b;
+  --color-background: #18181c;
+  --color-surface: #222228;
+  --color-on-primary: #0f1424;
+  --color-video: #0e0e11;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 40%);
+
+  --cursor-1: #6f8ff0;
+  --cursor-2: #ff5c86;
+  --cursor-3: #3cc47e;
+  --cursor-4: #f2a93b;
+  --cursor-5: #9a85ff;
+}

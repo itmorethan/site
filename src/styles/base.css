@@ -1,0 +1,144 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-m);
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+h1 {
+  font-size: var(--font-size-l);
+  margin: 0 0 var(--space-m);
+}
+
+h2 {
+  font-size: var(--font-size-m);
+  margin: 0 0 var(--space-s);
+}
+
+code,
+.mono {
+  font-family: var(--font-mono);
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-l) var(--space-m);
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-m);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.row {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font: inherit;
+  padding: var(--space-xs) var(--space-m);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn-danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.input {
+  font: inherit;
+  padding: var(--space-xs) var(--space-s);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.input.invalid {
+  border-color: var(--color-danger);
+}
+
+.field-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-s);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-s);
+  border-radius: var(--radius-s);
+  font-size: var(--font-size-s);
+  border: 1px solid currentColor;
+}
+
+.badge-success {
+  color: var(--color-success);
+}
+
+.badge-danger {
+  color: var(--color-danger);
+}
+
+.badge-warning {
+  color: var(--color-warning);
+}
+
+.badge-accent {
+  color: var(--color-accent);
+}
+
+.badge-muted {
+  color: var(--color-text-muted);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--space-s);
+  border-bottom: 1px solid var(--color-border);
+}
