@@ -1,0 +1,69 @@
+name: Build and Deploy Site
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: cd-site-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout itmo-team-site
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, test, and build static bundle
+        run: |
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Pack dist/ and publish GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="deploy-${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}"
+          tar -czf itmo-team-site.tar.gz -C dist .
+          gh release create "${TAG}" "itmo-team-site.tar.gz#itmo-team-site.tar.gz" \
+            --title "${TAG}" \
+            --notes "Automated frontend build from ${GITHUB_SHA}"
+          ASSET_URL="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq '.assets[0].url')"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "asset_url=${ASSET_URL}" >> "${GITHUB_OUTPUT}"
+
+      - name: Trigger deploy in safarislava/itmo-team-deploy
+        env:
+          DEPLOY_DISPATCH_TOKEN: ${{ secrets.DEPLOY_DISPATCH_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          ASSET_URL: ${{ steps.release.outputs.asset_url }}
+        run: |
+          set -euo pipefail
+          PAYLOAD="$(jq -n \
+            --arg version "${TAG}" \
+            --arg jar_url "${ASSET_URL}" \
+            '{event_type: "deploy-site", client_payload: {version: $version, jar_url: $jar_url}}')"
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DEPLOY_DISPATCH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/safarislava/itmo-team-deploy/dispatches" \
+            -d "${PAYLOAD}"
