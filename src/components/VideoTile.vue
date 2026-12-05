@@ -1,33 +1,30 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { useTemplateRef, watch } from 'vue'
 import type { MediaTile } from '@/livecoding/useMediaRoom'
 
-const props = defineProps<{ tile: MediaTile }>()
-const video = ref<HTMLVideoElement | null>(null)
-const audio = ref<HTMLAudioElement | null>(null)
+const { tile } = defineProps<{ tile: MediaTile }>()
+const video = useTemplateRef<HTMLVideoElement>('video')
+const audio = useTemplateRef<HTMLAudioElement>('audio')
 
 watch(
-  [() => props.tile.video, video],
-  ([track, element], [oldTrack]) => {
-    if (oldTrack && oldTrack !== track) oldTrack.detach()
-    if (track && element) track.attach(element)
+  [() => tile.video, video],
+  ([track, element], _, onCleanup) => {
+    if (!track || !element) return
+    track.attach(element)
+    onCleanup(() => track.detach(element))
   },
   { immediate: true },
 )
 
 watch(
-  [() => props.tile.audio, audio],
-  ([track, element], [oldTrack]) => {
-    if (oldTrack && oldTrack !== track) oldTrack.detach()
-    if (track && element) track.attach(element)
+  [() => tile.audio, audio],
+  ([track, element], _, onCleanup) => {
+    if (!track || !element) return
+    track.attach(element)
+    onCleanup(() => track.detach(element))
   },
   { immediate: true },
 )
-
-onBeforeUnmount(() => {
-  props.tile.video?.detach()
-  props.tile.audio?.detach()
-})
 </script>
 
 <template>

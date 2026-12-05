@@ -19,6 +19,7 @@ const codeQuery = useInterviewCode(selectedCodeId)
 const interviews = computed(() => interviewsQuery.data.value ?? [])
 const loading = computed(() => interviewsQuery.isPending.value)
 const code = computed(() => (selectedCodeId.value ? (codeQuery.data.value ?? null) : null))
+const codeLoading = computed(() => codeQuery.isPending.value)
 
 const error = computed(() => {
   const listError = interviewsQuery.error.value
@@ -110,12 +111,12 @@ function showCode(interviewId: string) {
       </table>
     </div>
 
-    <div v-if="selectedCodeId && (code || codeQuery.isPending.value)" class="card code">
+    <div v-if="selectedCodeId && (code || codeLoading)" class="card code">
       <div class="row">
         <h2>Код интервью</h2>
         <button class="btn" type="button" @click="selectedCodeId = null">Закрыть</button>
       </div>
-      <p v-if="codeQuery.isPending.value" class="muted">Загрузка…</p>
+      <p v-if="codeLoading" class="muted">Загрузка…</p>
       <pre v-else class="mono">{{ code?.code || '(пусто)' }}</pre>
     </div>
   </div>

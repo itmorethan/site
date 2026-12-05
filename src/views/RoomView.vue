@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { connect as connectInterview } from '@/api/interviews'
@@ -24,7 +24,7 @@ import type { ServerMessage } from '@/livecoding/protocol'
 import { useLiveEditor } from '@/livecoding/useLiveEditor'
 import { requestDevices, useMediaRoom } from '@/livecoding/useMediaRoom'
 
-const props = defineProps<{ interviewId: string }>()
+const { interviewId } = defineProps<{ interviewId: string }>()
 
 type Stage = 'lobby' | 'connecting' | 'too-early' | 'room' | 'error'
 
@@ -32,14 +32,14 @@ const router = useRouter()
 const { person } = useSession()
 const { isDark } = useTheme()
 const { banners, show, dismiss } = useBanners()
-const media = useMediaRoom()
+const { tiles, connected: mediaConnected, connect: connectMedia, disconnect: disconnectMedia, setCamera, setMicrophone } = useMediaRoom()
 const invalidateInterview = useInvalidateInterview()
 
 const stage = ref<Stage>('lobby')
 const stageError = ref<string | null>(null)
 const opensAt = ref<string | null>(null)
 const session = shallowRef<LiveSession | null>(null)
-const editorHost = ref<HTMLElement | null>(null)
+const editorHost = useTemplateRef<HTMLElement>('editorHost')
 const now = ref(Date.now())
 const camera = ref(true)
 const microphone = ref(true)
@@ -47,14 +47,12 @@ const microphone = ref(true)
 const extendMinutes = ref(10)
 const inviteId = ref('')
 
-const editor = shallowRef<ReturnType<typeof useLiveEditor> | null>(null)
-const editorState = computed(() => editor.value?.state ?? null)
 const isInterviewer = computed(() => session.value?.role === 'INTERVIEWER')
 
-const interviewQuery = useInterview(() => props.interviewId)
+const interviewQuery = useInterview(() => interviewId)
 const languagesQuery = useLanguages()
 const participantsQuery = useParticipants(
-  () => props.interviewId,
+  () => interviewId,
   () => stage.value === 'room' && isInterviewer.value,
 )
 
@@ -62,10 +60,13 @@ const interview = computed(() => interviewQuery.data.value ?? null)
 const languages = computed(() => languagesQuery.data.value ?? [])
 const roster = computed(() => participantsQuery.data.value ?? [])
 
-const extendMutation = useExtendInterview(() => props.interviewId)
-const updateStatusMutation = useUpdateInterviewStatus(() => props.interviewId)
-const inviteMutation = useInviteParticipant(() => props.interviewId)
-const removeMutation = useRemoveParticipant(() => props.interviewId)
+const editor = useLiveEditor({ dark: isDark, languages, onMessage })
+const editorState = editor.state
+
+const extendMutation = useExtendInterview(() => interviewId)
+const updateStatusMutation = useUpdateInterviewStatus(() => interviewId)
+const inviteMutation = useInviteParticipant(() => interviewId)
+const removeMutation = useRemoveParticipant(() => interviewId)
 
 watch(
   interviewQuery.error,
@@ -85,16 +86,13 @@ watch(participantsQuery.error, (err) => {
 })
 
 const clock = setInterval(() => (now.value = Date.now()), 1000)
-onBeforeUnmount(() => {
-  clearInterval(clock)
-  editor.value?.dispose()
-})
+onBeforeUnmount(() => clearInterval(clock))
 
-const closed = computed(() => !!editorState.value?.closedReason || editorState.value?.closeCode != null)
+const closed = computed(() => !!editorState.closedReason || editorState.closeCode != null)
 
 const remaining = computed(() => {
   if (closed.value) return null
-  const endsAt = editorState.value?.endsAt ?? session.value?.endsAt
+  const endsAt = editorState.endsAt ?? session.value?.endsAt
   if (!endsAt) return null
   const seconds = Math.max(0, Math.floor((new Date(endsAt).getTime() - now.value) / 1000))
   const minutes = Math.floor(seconds / 60)
@@ -102,14 +100,14 @@ const remaining = computed(() => {
 })
 
 const currentLanguageId = computed({
-  get: () => editorState.value?.languageId ?? '',
+  get: () => editorState.languageId ?? '',
   set: (languageId: string) => {
-    if (languageId) editor.value?.changeLanguage(languageId)
+    if (languageId) editor.changeLanguage(languageId)
   },
 })
 
 function nameOf(personId: string): string {
-  return editorState.value?.participants.find((p) => p.personId === personId)?.name ?? 'Участник'
+  return editorState.participants.find((p) => p.personId === personId)?.name ?? 'Участник'
 }
 
 function onMessage(message: ServerMessage): void {
@@ -125,7 +123,7 @@ function onMessage(message: ServerMessage): void {
       if (session.value?.extension) {
         session.value = { ...session.value, extension: { ...session.value.extension, remainingMinutes: message.remainingMinutes } }
       }
-      invalidateInterview(props.interviewId)
+      invalidateInterview(interviewId)
       break
     case 'recording.status':
       if (message.status === 'FAILED') show('danger', 'Запись интервью прервалась с ошибкой.')
@@ -133,8 +131,8 @@ function onMessage(message: ServerMessage): void {
       break
     case 'editor.closed':
       show(message.reason === 'REMOVED' ? 'danger' : 'info', closedLabel[message.reason])
-      media.disconnect()
-      invalidateInterview(props.interviewId)
+      disconnectMedia()
+      invalidateInterview(interviewId)
       break
     case 'error':
       show('danger', `${message.code}: ${message.message}`)
@@ -147,7 +145,7 @@ async function join(): Promise<void> {
   stageError.value = null
   let liveSession: LiveSession
   try {
-    liveSession = await connectInterview(props.interviewId)
+    liveSession = await connectInterview(interviewId)
   } catch (e) {
     const match = e instanceof ApiError && e.status === 409 ? /opens at (\S+)/.exec(e.message) : null
     if (match) {
@@ -172,12 +170,13 @@ async function join(): Promise<void> {
   stage.value = 'room'
   await nextTick()
 
-  editor.value = useLiveEditor({ url: liveSession.editorWebsocketUrl, dark: isDark, languages, onMessage })
-  editor.value.attach(editorHost.value!)
+  if (editorHost.value) {
+    editor.attach(editorHost.value, liveSession.editorWebsocketUrl)
+  }
 
   try {
-    await media.connect(liveSession.mediaServerUrl, liveSession.mediaToken, true, () => {
-      if (!editorState.value?.closedReason) show('warning', 'Соединение с видеосервером потеряно.')
+    await connectMedia(liveSession.mediaServerUrl, liveSession.mediaToken, true, () => {
+      if (!editorState.closedReason) show('warning', 'Соединение с видеосервером потеряно.')
     })
   } catch (e) {
     show('danger', `Видео недоступно: ${e instanceof Error ? e.message : e}`)
@@ -185,20 +184,19 @@ async function join(): Promise<void> {
 }
 
 async function leave(): Promise<void> {
-  editor.value?.dispose()
-  editor.value = null
-  media.disconnect()
+  editor.dispose()
+  disconnectMedia()
   await router.push({ name: 'interviews' })
 }
 
 async function toggleCamera() {
   camera.value = !camera.value
-  await media.setCamera(camera.value)
+  await setCamera(camera.value)
 }
 
 async function toggleMicrophone() {
   microphone.value = !microphone.value
-  await media.setMicrophone(microphone.value)
+  await setMicrophone(microphone.value)
 }
 
 async function run(action: () => Promise<unknown>, success?: string) {
@@ -269,11 +267,11 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
         <div class="card toolbar row">
           <span v-if="closed" class="badge badge-muted">интервью закрыто</span>
           <template v-else>
-            <span class="badge" :class="editorState?.connected ? 'badge-success' : 'badge-danger'">
-              {{ editorState?.connected ? 'онлайн' : 'нет связи' }}
+            <span class="badge" :class="editorState.connected ? 'badge-success' : 'badge-danger'">
+              {{ editorState.connected ? 'онлайн' : 'нет связи' }}
             </span>
-            <span v-if="editorState?.readOnly" class="badge badge-muted">только чтение</span>
-            <span class="badge badge-accent">запись: {{ recordingLabel[editorState?.recordingStatus ?? 'NONE'] }}</span>
+            <span v-if="editorState.readOnly" class="badge badge-muted">только чтение</span>
+            <span class="badge badge-accent">запись: {{ recordingLabel[editorState.recordingStatus] }}</span>
           </template>
           <span v-if="remaining" class="mono">⏱ {{ remaining }}</span>
           <span class="spacer" />
@@ -288,18 +286,18 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
           </label>
         </div>
         <div ref="editorHost" class="editor card" />
-        <p v-if="editorState?.closeCode === 4001" class="field-error">Вы открыли интервью в другой вкладке.</p>
+        <p v-if="editorState.closeCode === 4001" class="field-error">Вы открыли интервью в другой вкладке.</p>
       </section>
 
       <aside class="side">
         <div class="videos">
-          <VideoTile v-for="tile in media.tiles.value" :key="tile.identity" :tile="tile" />
+          <VideoTile v-for="tile in tiles" :key="tile.identity" :tile="tile" />
         </div>
         <div class="row">
-          <button class="btn" type="button" :disabled="!media.connected.value" @click="toggleMicrophone">
+          <button class="btn" type="button" :disabled="!mediaConnected" @click="toggleMicrophone">
             {{ microphone ? 'Выключить микрофон' : 'Включить микрофон' }}
           </button>
-          <button class="btn" type="button" :disabled="!media.connected.value" @click="toggleCamera">
+          <button class="btn" type="button" :disabled="!mediaConnected" @click="toggleCamera">
             {{ camera ? 'Выключить камеру' : 'Включить камеру' }}
           </button>
           <button class="btn btn-danger" type="button" @click="leave">Выйти</button>
@@ -308,7 +306,7 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
         <div class="card">
           <h2>Участники</h2>
           <ul class="participants">
-            <li v-for="participant in editorState?.participants ?? []" :key="participant.personId">
+            <li v-for="participant in editorState.participants" :key="participant.personId">
               <span class="dot" :class="{ online: participant.online }" />
               {{ participant.name }}
               <span class="muted">{{ roleLabel[participant.role] }}</span>
