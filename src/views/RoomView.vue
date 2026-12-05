@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
-import * as api from '@/api/interviews'
-import type { Interview, InterviewParticipant, Language, LiveSession } from '@/api/types'
+import { connect as connectInterview } from '@/api/interviews'
+import type { LiveSession } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
 import VideoTile from '@/components/VideoTile.vue'
 import { useBanners } from '@/composables/useBanners'
+import {
+  useExtendInterview,
+  useInterview,
+  useInvalidateInterview,
+  useInviteParticipant,
+  useLanguages,
+  useParticipants,
+  useRemoveParticipant,
+  useUpdateInterviewStatus,
+} from '@/composables/useInterviews'
 import { useSession } from '@/composables/useSession'
 import { useTheme } from '@/composables/useTheme'
 import { closedLabel, formatDateTime, recordingLabel, roleLabel } from '@/livecoding/labels'
@@ -23,12 +33,11 @@ const { person } = useSession()
 const { isDark } = useTheme()
 const { banners, show, dismiss } = useBanners()
 const media = useMediaRoom()
+const invalidateInterview = useInvalidateInterview()
 
 const stage = ref<Stage>('lobby')
 const stageError = ref<string | null>(null)
 const opensAt = ref<string | null>(null)
-const interview = ref<Interview | null>(null)
-const languages = ref<Language[]>([])
 const session = shallowRef<LiveSession | null>(null)
 const editorHost = ref<HTMLElement | null>(null)
 const now = ref(Date.now())
@@ -37,11 +46,43 @@ const microphone = ref(true)
 
 const extendMinutes = ref(10)
 const inviteId = ref('')
-const roster = ref<InterviewParticipant[]>([])
 
 const editor = shallowRef<ReturnType<typeof useLiveEditor> | null>(null)
 const editorState = computed(() => editor.value?.state ?? null)
 const isInterviewer = computed(() => session.value?.role === 'INTERVIEWER')
+
+const interviewQuery = useInterview(() => props.interviewId)
+const languagesQuery = useLanguages()
+const participantsQuery = useParticipants(
+  () => props.interviewId,
+  () => stage.value === 'room' && isInterviewer.value,
+)
+
+const interview = computed(() => interviewQuery.data.value ?? null)
+const languages = computed(() => languagesQuery.data.value ?? [])
+const roster = computed(() => participantsQuery.data.value ?? [])
+
+const extendMutation = useExtendInterview(() => props.interviewId)
+const updateStatusMutation = useUpdateInterviewStatus(() => props.interviewId)
+const inviteMutation = useInviteParticipant(() => props.interviewId)
+const removeMutation = useRemoveParticipant(() => props.interviewId)
+
+watch(
+  interviewQuery.error,
+  (err) => {
+    if (err && !interview.value && stage.value === 'lobby') {
+      stage.value = 'error'
+      stageError.value = err instanceof ApiError ? err.message : 'Не удалось загрузить интервью'
+    }
+  },
+  { immediate: true },
+)
+
+watch(participantsQuery.error, (err) => {
+  if (err) {
+    show('danger', err instanceof ApiError ? err.message : String(err))
+  }
+})
 
 const clock = setInterval(() => (now.value = Date.now()), 1000)
 onBeforeUnmount(() => {
@@ -84,6 +125,7 @@ function onMessage(message: ServerMessage): void {
       if (session.value?.extension) {
         session.value = { ...session.value, extension: { ...session.value.extension, remainingMinutes: message.remainingMinutes } }
       }
+      invalidateInterview(props.interviewId)
       break
     case 'recording.status':
       if (message.status === 'FAILED') show('danger', 'Запись интервью прервалась с ошибкой.')
@@ -92,6 +134,7 @@ function onMessage(message: ServerMessage): void {
     case 'editor.closed':
       show(message.reason === 'REMOVED' ? 'danger' : 'info', closedLabel[message.reason])
       media.disconnect()
+      invalidateInterview(props.interviewId)
       break
     case 'error':
       show('danger', `${message.code}: ${message.message}`)
@@ -99,23 +142,12 @@ function onMessage(message: ServerMessage): void {
   }
 }
 
-onMounted(async () => {
-  try {
-    const [loaded, loadedLanguages] = await Promise.all([api.getInterview(props.interviewId), api.getLanguages().catch(() => [])])
-    interview.value = loaded
-    languages.value = loadedLanguages
-  } catch (e) {
-    stage.value = 'error'
-    stageError.value = e instanceof ApiError ? e.message : 'Не удалось загрузить интервью'
-  }
-})
-
 async function join(): Promise<void> {
   stage.value = 'connecting'
   stageError.value = null
   let liveSession: LiveSession
   try {
-    liveSession = await api.connect(props.interviewId)
+    liveSession = await connectInterview(props.interviewId)
   } catch (e) {
     const match = e instanceof ApiError && e.status === 409 ? /opens at (\S+)/.exec(e.message) : null
     if (match) {
@@ -142,7 +174,6 @@ async function join(): Promise<void> {
 
   editor.value = useLiveEditor({ url: liveSession.editorWebsocketUrl, dark: isDark, languages, onMessage })
   editor.value.attach(editorHost.value!)
-  if (liveSession.role === 'INTERVIEWER') void loadRoster()
 
   try {
     await media.connect(liveSession.mediaServerUrl, liveSession.mediaToken, true, () => {
@@ -179,28 +210,17 @@ async function run(action: () => Promise<unknown>, success?: string) {
   }
 }
 
-async function loadRoster() {
-  await run(async () => {
-    roster.value = await api.getParticipants(props.interviewId)
-  })
-}
+const extend = () => run(() => extendMutation.mutateAsync(extendMinutes.value))
 
-const extend = () => run(() => api.extend(props.interviewId, extendMinutes.value))
-
-const finish = (status: 'COMPLETED' | 'CANCELLED') => run(() => api.updateStatus(props.interviewId, status))
+const finish = (status: 'COMPLETED' | 'CANCELLED') => run(() => updateStatusMutation.mutateAsync(status))
 
 const invite = () =>
   run(async () => {
-    await api.inviteParticipant(props.interviewId, inviteId.value.trim())
+    await inviteMutation.mutateAsync(inviteId.value.trim())
     inviteId.value = ''
-    await loadRoster()
   }, 'Участник приглашён')
 
-const remove = (personId: string) =>
-  run(async () => {
-    await api.removeParticipant(props.interviewId, personId)
-    await loadRoster()
-  })
+const remove = (personId: string) => run(() => removeMutation.mutateAsync(personId))
 </script>
 
 <template>

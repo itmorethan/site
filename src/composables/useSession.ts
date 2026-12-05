@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import * as auth from '@/api/auth'
+import { queryClient } from '@/api/queryClient'
 import type { Person } from '@/api/types'
 
 const person = ref<Person | null>(null)
@@ -20,7 +21,9 @@ export function useSession() {
   }
 
   async function login(email: string, password: string): Promise<void> {
-    person.value = await auth.login(email, password)
+    const me = await auth.login(email, password)
+    queryClient.clear()
+    person.value = me
     loaded = Promise.resolve()
   }
 
@@ -29,6 +32,8 @@ export function useSession() {
       await auth.logout()
     } finally {
       person.value = null
+      loaded = null
+      queryClient.clear()
     }
   }
 

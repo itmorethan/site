@@ -1,32 +1,40 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
-import * as api from '@/api/interviews'
-import type { Interview, InterviewCode } from '@/api/types'
+import { recordingUrl } from '@/api/interviews'
+import type { Interview } from '@/api/types'
+import { useInterviewCode, useInterviews } from '@/composables/useInterviews'
 import { useSession } from '@/composables/useSession'
 import { formatDateTime, recordingLabel, statusLabel } from '@/livecoding/labels'
 
 const { person } = useSession()
 const router = useRouter()
 
-const interviews = ref<Interview[]>([])
-const loading = ref(true)
-const error = ref<string | null>(null)
+const interviewsQuery = useInterviews()
 const manualId = ref('')
-const code = ref<InterviewCode | null>(null)
+const selectedCodeId = ref<string | null>(null)
+const codeQuery = useInterviewCode(selectedCodeId)
+
+const interviews = computed(() => interviewsQuery.data.value ?? [])
+const loading = computed(() => interviewsQuery.isPending.value)
+const code = computed(() => (selectedCodeId.value ? (codeQuery.data.value ?? null) : null))
+
+const error = computed(() => {
+  const listError = interviewsQuery.error.value
+  if (listError) {
+    return listError instanceof ApiError && listError.status === 403
+      ? 'Список интервью недоступен для вашей роли'
+      : 'Не удалось загрузить интервью'
+  }
+  const codeError = selectedCodeId.value ? codeQuery.error.value : null
+  if (codeError) {
+    return codeError instanceof ApiError ? codeError.message : 'Не удалось загрузить код'
+  }
+  return null
+})
 
 const canViewResults = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
-
-onMounted(async () => {
-  try {
-    interviews.value = (await api.getInterviews()).content
-  } catch (e) {
-    error.value = e instanceof ApiError && e.status === 403 ? 'Список интервью недоступен для вашей роли' : 'Не удалось загрузить интервью'
-  } finally {
-    loading.value = false
-  }
-})
 
 function isOpen(interview: Interview): boolean {
   return interview.status === 'SCHEDULED' && interview.endedAt === null
@@ -36,12 +44,12 @@ function openRoom(interviewId: string) {
   void router.push({ name: 'room', params: { interviewId } })
 }
 
-async function showCode(interviewId: string) {
-  try {
-    code.value = await api.getCode(interviewId)
-  } catch (e) {
-    error.value = e instanceof ApiError ? e.message : 'Не удалось загрузить код'
+function showCode(interviewId: string) {
+  if (selectedCodeId.value === interviewId && codeQuery.isError.value) {
+    void codeQuery.refetch()
+    return
   }
+  selectedCodeId.value = interviewId
 }
 </script>
 
@@ -90,7 +98,7 @@ async function showCode(interviewId: string) {
                 <a
                   v-if="interview.recordingStatus === 'AVAILABLE'"
                   class="btn"
-                  :href="api.recordingUrl(interview.id)"
+                  :href="recordingUrl(interview.id)"
                   target="_blank"
                   rel="noopener"
                   >Запись</a
@@ -102,12 +110,13 @@ async function showCode(interviewId: string) {
       </table>
     </div>
 
-    <div v-if="code" class="card code">
+    <div v-if="selectedCodeId && (code || codeQuery.isPending.value)" class="card code">
       <div class="row">
         <h2>Код интервью</h2>
-        <button class="btn" type="button" @click="code = null">Закрыть</button>
+        <button class="btn" type="button" @click="selectedCodeId = null">Закрыть</button>
       </div>
-      <pre class="mono">{{ code.code || '(пусто)' }}</pre>
+      <p v-if="codeQuery.isPending.value" class="muted">Загрузка…</p>
+      <pre v-else class="mono">{{ code?.code || '(пусто)' }}</pre>
     </div>
   </div>
 </template>

@@ -3,9 +3,9 @@ import type { Interview, InterviewCode, InterviewParticipant, Language, LiveSess
 
 const base = (interviewId: string) => `/api/interviews/${encodeURIComponent(interviewId)}`
 
-export const getInterviews = () => request<Page<Interview>>('/api/interviews?page=0&size=50')
+export const getInterviews = (signal?: AbortSignal) => request<Page<Interview>>('/api/interviews?page=0&size=50', { signal })
 
-export const getInterview = (interviewId: string) => request<Interview>(base(interviewId))
+export const getInterview = (interviewId: string, signal?: AbortSignal) => request<Interview>(base(interviewId), { signal })
 
 export const connect = (interviewId: string) => request<LiveSession>(`${base(interviewId)}/connections`, { method: 'POST' })
 
@@ -15,7 +15,8 @@ export const extend = (interviewId: string, minutes: number) =>
 export const updateStatus = (interviewId: string, status: 'COMPLETED' | 'CANCELLED') =>
   request<Interview>(`${base(interviewId)}/status`, { method: 'PUT', body: { status } })
 
-export const getParticipants = (interviewId: string) => request<InterviewParticipant[]>(`${base(interviewId)}/participants`)
+export const getParticipants = (interviewId: string, signal?: AbortSignal) =>
+  request<InterviewParticipant[]>(`${base(interviewId)}/participants`, { signal })
 
 export const inviteParticipant = (interviewId: string, personId: string) =>
   request<InterviewParticipant>(`${base(interviewId)}/participants/${encodeURIComponent(personId)}`, { method: 'PUT' })
@@ -23,8 +24,8 @@ export const inviteParticipant = (interviewId: string, personId: string) =>
 export const removeParticipant = (interviewId: string, personId: string) =>
   request<void>(`${base(interviewId)}/participants/${encodeURIComponent(personId)}`, { method: 'DELETE' })
 
-export const getCode = (interviewId: string) => request<InterviewCode>(`${base(interviewId)}/code`)
+export const getCode = (interviewId: string, signal?: AbortSignal) => request<InterviewCode>(`${base(interviewId)}/code`, { signal })
 
 export const recordingUrl = (interviewId: string) => `${base(interviewId)}/recording`
 
-export const getLanguages = () => request<Language[]>('/api/languages')
+export const getLanguages = (signal?: AbortSignal) => request<Language[]>('/api/languages', { signal })

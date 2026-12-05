@@ -11,6 +11,7 @@ interface RequestOptions {
   method?: string
   body?: unknown
   retry?: boolean
+  signal?: AbortSignal
 }
 
 let refreshing: Promise<boolean> | null = null
@@ -32,6 +33,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     credentials: 'same-origin',
     headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
   })
 
   if (response.status === 401 && options.retry !== false && !path.startsWith('/api/auth/')) {
