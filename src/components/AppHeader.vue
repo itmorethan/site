@@ -46,10 +46,10 @@ async function signOut() {
         </button>
 
         <template v-if="person">
-          <div class="user-info">
+          <RouterLink class="user-info" :to="{ name: 'profile' }" title="Открыть профиль">
             <span class="user-info__name">{{ person.name }}</span>
             <span class="user-info__role">{{ roleDisplayLabel[person.role] }}</span>
-          </div>
+          </RouterLink>
           <button class="header-btn" type="button" @click="signOut">Выйти</button>
         </template>
 
@@ -156,6 +156,16 @@ async function signOut() {
   align-items: center;
   gap: var(--space-s);
   font-size: var(--font-size-s);
+  padding: 5px 10px;
+  border-radius: var(--radius-s);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.user-info:hover,
+.user-info.router-link-active {
+  background: var(--color-header-surface);
+  text-decoration: none;
 }
 
 .user-info__name {

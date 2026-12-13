@@ -32,15 +32,24 @@ export function useSession() {
     loaded = Promise.resolve()
   }
 
+  function setPerson(me: Person): void {
+    person.value = me
+    loaded = Promise.resolve()
+  }
+
+  function clearSession(): void {
+    person.value = null
+    loaded = null
+    queryClient.clear()
+  }
+
   async function logout(): Promise<void> {
     try {
       await auth.logout()
     } finally {
-      person.value = null
-      loaded = null
-      queryClient.clear()
+      clearSession()
     }
   }
 
-  return { person, load, register, login, logout }
+  return { person, load, register, login, logout, setPerson, clearSession }
 }
