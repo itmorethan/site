@@ -44,9 +44,10 @@ watch(
   position: relative;
   aspect-ratio: 4 / 3;
   background: var(--color-video);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-l);
   overflow: hidden;
-  border: 2px solid transparent;
+  border: 2px solid var(--color-border);
+  transition: border-color 0.15s ease;
 }
 
 .tile.speaking {
@@ -65,6 +66,7 @@ video {
   display: grid;
   place-items: center;
   font-size: 40px;
+  font-weight: 600;
   color: var(--color-text-muted);
 }
 
@@ -72,10 +74,11 @@ video {
   position: absolute;
   left: var(--space-s);
   bottom: var(--space-s);
-  padding: 0 var(--space-xs);
+  padding: 2px var(--space-s);
   border-radius: var(--radius-s);
   background: var(--color-overlay);
   color: var(--color-on-overlay);
-  font-size: var(--font-size-s);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
 }
 </style>

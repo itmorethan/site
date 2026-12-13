@@ -4,9 +4,10 @@ import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { recordingUrl } from '@/api/interviews'
 import type { Interview } from '@/api/types'
+import { BaseButton, BaseCard, BaseInput, BaseModal, EmptyState, StatusBadge } from '@/components/ui'
 import { useInterviewCode, useInterviews } from '@/composables/useInterviews'
 import { useSession } from '@/composables/useSession'
-import { formatDateTime, recordingLabel, statusLabel } from '@/livecoding/labels'
+import { formatDateTime, recordingLabel, recordingTone, statusLabel, statusTone } from '@/livecoding/labels'
 
 const { person } = useSession()
 const router = useRouter()
@@ -21,18 +22,25 @@ const loading = computed(() => interviewsQuery.isPending.value)
 const code = computed(() => (selectedCodeId.value ? (codeQuery.data.value ?? null) : null))
 const codeLoading = computed(() => codeQuery.isPending.value)
 
-const error = computed(() => {
-  const listError = interviewsQuery.error.value
-  if (listError) {
-    return listError instanceof ApiError && listError.status === 403
-      ? 'Список интервью недоступен для вашей роли'
-      : 'Не удалось загрузить интервью'
-  }
-  const codeError = selectedCodeId.value ? codeQuery.error.value : null
-  if (codeError) {
-    return codeError instanceof ApiError ? codeError.message : 'Не удалось загрузить код'
-  }
-  return null
+const codeModalOpen = computed({
+  get: () => selectedCodeId.value !== null,
+  set: (value: boolean) => {
+    if (!value) selectedCodeId.value = null
+  },
+})
+
+const listError = computed(() => {
+  const err = interviewsQuery.error.value
+  if (!err) return null
+  return err instanceof ApiError && err.status === 403
+    ? 'Список интервью недоступен для вашей роли'
+    : 'Не удалось загрузить интервью'
+})
+
+const codeError = computed(() => {
+  const err = selectedCodeId.value ? codeQuery.error.value : null
+  if (!err) return null
+  return err instanceof ApiError ? err.message : 'Не удалось загрузить код'
 })
 
 const canViewResults = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
@@ -56,19 +64,27 @@ function showCode(interviewId: string) {
 
 <template>
   <div class="page">
-    <h1>Интервью</h1>
-
-    <div class="card row manual">
-      <span>Открыть комнату по ID:</span>
-      <input v-model="manualId" class="input mono" placeholder="00000000-0000-0000-0000-000000000000" size="40" />
-      <button class="btn" type="button" :disabled="!manualId.trim()" @click="openRoom(manualId.trim())">Открыть</button>
+    <div class="page-header">
+      <h1>Интервью</h1>
     </div>
 
-    <p v-if="error" class="field-error">{{ error }}</p>
-    <p v-if="loading" class="muted">Загрузка…</p>
-    <p v-else-if="!interviews.length && !error" class="muted">Интервью пока нет.</p>
+    <BaseCard class="manual-card" padding="sm">
+      <form class="manual-form" @submit.prevent="manualId.trim() && openRoom(manualId.trim())">
+        <BaseInput
+          v-model="manualId"
+          class="manual-form__input"
+          placeholder="Открыть комнату по ID (00000000-0000-0000-0000-000000000000)"
+          mono
+        />
+        <BaseButton variant="secondary" type="submit" :disabled="!manualId.trim()">Открыть комнату</BaseButton>
+      </form>
+    </BaseCard>
 
-    <div v-if="interviews.length" class="card">
+    <EmptyState v-if="listError" tone="danger" title="Не удалось загрузить список" :description="listError" />
+    <EmptyState v-else-if="loading" title="Загрузка интервью…" />
+    <EmptyState v-else-if="!interviews.length" title="Интервью пока нет" description="Запланированные собеседования появятся здесь." />
+
+    <BaseCard v-else padding="none" class="table-card">
       <table>
         <thead>
           <tr>
@@ -82,57 +98,87 @@ function showCode(interviewId: string) {
         </thead>
         <tbody>
           <tr v-for="interview in interviews" :key="interview.id">
-            <td>{{ interview.vacancy.title }}</td>
+            <td><strong>{{ interview.vacancy.title }}</strong></td>
             <td>{{ interview.candidate.name }}</td>
             <td>
-              {{ formatDateTime(interview.scheduledStart) }} — {{ formatDateTime(interview.scheduledEnd) }}
+              <div>{{ formatDateTime(interview.scheduledStart) }} — {{ formatDateTime(interview.scheduledEnd) }}</div>
               <div v-if="interview.extendedMinutes" class="muted">продлено на {{ interview.extendedMinutes }} мин.</div>
             </td>
-            <td>{{ statusLabel(interview) }}</td>
-            <td>{{ recordingLabel[interview.recordingStatus] }}</td>
-            <td class="row">
-              <button v-if="isOpen(interview)" class="btn btn-primary" type="button" @click="openRoom(interview.id)">
-                В комнату
-              </button>
-              <template v-if="canViewResults && interview.endedAt">
-                <button class="btn" type="button" @click="showCode(interview.id)">Код</button>
-                <a
-                  v-if="interview.recordingStatus === 'AVAILABLE'"
-                  class="btn"
-                  :href="recordingUrl(interview.id)"
-                  target="_blank"
-                  rel="noopener"
-                  >Запись</a
-                >
-              </template>
+            <td>
+              <StatusBadge :tone="statusTone(interview)" :label="statusLabel(interview)" />
+            </td>
+            <td>
+              <StatusBadge :tone="recordingTone[interview.recordingStatus]" :label="recordingLabel[interview.recordingStatus]" />
+            </td>
+            <td>
+              <div class="row actions">
+                <BaseButton v-if="isOpen(interview)" size="sm" variant="primary" @click="openRoom(interview.id)">
+                  В комнату
+                </BaseButton>
+                <template v-if="canViewResults && interview.endedAt">
+                  <BaseButton size="sm" variant="secondary" @click="showCode(interview.id)">Код</BaseButton>
+                  <BaseButton
+                    v-if="interview.recordingStatus === 'AVAILABLE'"
+                    size="sm"
+                    variant="secondary"
+                    :href="recordingUrl(interview.id)"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Запись
+                  </BaseButton>
+                </template>
+              </div>
             </td>
           </tr>
         </tbody>
       </table>
-    </div>
+    </BaseCard>
 
-    <div v-if="selectedCodeId && (code || codeLoading)" class="card code">
-      <div class="row">
-        <h2>Код интервью</h2>
-        <button class="btn" type="button" @click="selectedCodeId = null">Закрыть</button>
-      </div>
+    <BaseModal v-model:open="codeModalOpen" title="Код интервью" size="lg">
       <p v-if="codeLoading" class="muted">Загрузка…</p>
-      <pre v-else class="mono">{{ code?.code || '(пусто)' }}</pre>
-    </div>
+      <p v-else-if="codeError" class="field-error">{{ codeError }}</p>
+      <pre v-else class="code-preview mono">{{ code?.code || '(пусто)' }}</pre>
+      <template #footer>
+        <BaseButton variant="secondary" @click="codeModalOpen = false">Закрыть</BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>
 
 <style scoped>
-.manual {
-  margin-bottom: var(--space-m);
+.manual-card {
+  margin-bottom: var(--space-l);
 }
 
-.code {
-  margin-top: var(--space-m);
+.manual-form {
+  display: flex;
+  gap: var(--space-s);
+  align-items: center;
+  flex-wrap: wrap;
 }
 
-pre {
+.manual-form__input {
+  flex: 1;
+  min-width: 260px;
+}
+
+.table-card {
+  overflow-x: auto;
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.code-preview {
   white-space: pre-wrap;
   margin: 0;
+  padding: var(--space-m);
+  border-radius: var(--radius-m);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-s);
+  overflow-x: auto;
 }
 </style>

@@ -6,6 +6,7 @@ import { connect as connectInterview } from '@/api/interviews'
 import type { LiveSession } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
 import VideoTile from '@/components/VideoTile.vue'
+import { BaseButton, BaseCard, BaseInput, BaseSelect, StatusBadge, type SelectOption } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
 import {
   useExtendInterview,
@@ -19,7 +20,7 @@ import {
 } from '@/composables/useInterviews'
 import { useSession } from '@/composables/useSession'
 import { useTheme } from '@/composables/useTheme'
-import { closedLabel, formatDateTime, recordingLabel, roleLabel } from '@/livecoding/labels'
+import { closedLabel, formatDateTime, recordingLabel, recordingTone, roleLabel } from '@/livecoding/labels'
 import type { ServerMessage } from '@/livecoding/protocol'
 import { useLiveEditor } from '@/livecoding/useLiveEditor'
 import { requestDevices, useMediaRoom } from '@/livecoding/useMediaRoom'
@@ -44,7 +45,7 @@ const now = ref(Date.now())
 const camera = ref(true)
 const microphone = ref(true)
 
-const extendMinutes = ref(10)
+const extendMinutes = ref<number | string>(10)
 const inviteId = ref('')
 
 const isInterviewer = computed(() => session.value?.role === 'INTERVIEWER')
@@ -60,6 +61,13 @@ const interview = computed(() => interviewQuery.data.value ?? null)
 const languages = computed(() => languagesQuery.data.value ?? [])
 const roster = computed(() => participantsQuery.data.value ?? [])
 
+const languageOptions = computed<SelectOption[]>(() =>
+  languages.value.map((language) => ({
+    value: language.id,
+    label: `${language.name} ${language.version}`,
+  })),
+)
+
 const editor = useLiveEditor({ dark: isDark, languages, onMessage })
 const editorState = editor.state
 
@@ -67,6 +75,10 @@ const extendMutation = useExtendInterview(() => interviewId)
 const updateStatusMutation = useUpdateInterviewStatus(() => interviewId)
 const inviteMutation = useInviteParticipant(() => interviewId)
 const removeMutation = useRemoveParticipant(() => interviewId)
+
+const extending = computed(() => extendMutation.isPending.value)
+const updatingStatus = computed(() => updateStatusMutation.isPending.value)
+const inviting = computed(() => inviteMutation.isPending.value)
 
 watch(
   interviewQuery.error,
@@ -208,7 +220,7 @@ async function run(action: () => Promise<unknown>, success?: string) {
   }
 }
 
-const extend = () => run(() => extendMutation.mutateAsync(extendMinutes.value))
+const extend = () => run(() => extendMutation.mutateAsync(Number(extendMinutes.value)))
 
 const finish = (status: 'COMPLETED' | 'CANCELLED') => run(() => updateStatusMutation.mutateAsync(status))
 
@@ -222,70 +234,85 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
 </script>
 
 <template>
-  <div class="page wide">
-    <div class="row title">
-      <h1>{{ interview?.vacancy.title ?? 'Интервью' }}</h1>
-      <span v-if="interview" class="muted">
-        {{ interview.candidate.name }} · {{ formatDateTime(interview.scheduledStart) }} — {{ formatDateTime(interview.scheduledEnd) }}
-      </span>
+  <div class="page page-wide">
+    <div class="page-header room-header">
+      <div>
+        <h1>{{ interview?.vacancy.title ?? 'Интервью' }}</h1>
+        <p v-if="interview" class="muted room-meta">
+          {{ interview.candidate.name }} · {{ formatDateTime(interview.scheduledStart) }} — {{ formatDateTime(interview.scheduledEnd) }}
+        </p>
+      </div>
     </div>
 
     <BannerList :banners="banners" @dismiss="dismiss" />
 
-    <div v-if="stage === 'lobby' || stage === 'connecting'" class="card lobby">
+    <BaseCard v-if="stage === 'lobby' || stage === 'connecting'" class="lobby">
       <h2>Подключение к интервью</h2>
-      <p>Браузер запросит доступ к камере и микрофону — они нужны для видеосвязи и записи интервью.</p>
+      <p class="secondary">Браузер запросит доступ к камере и микрофону — они нужны для видеосвязи и записи интервью.</p>
       <p v-if="stageError" class="field-error">{{ stageError }}</p>
-      <div class="row">
-        <button class="btn btn-primary" type="button" :disabled="stage === 'connecting' || !interview" @click="join">
+      <div class="row lobby__actions">
+        <BaseButton variant="primary" :loading="stage === 'connecting'" :disabled="!interview" @click="join">
           {{ stage === 'connecting' ? 'Подключение…' : 'Войти в комнату' }}
-        </button>
-        <RouterLink class="btn" :to="{ name: 'interviews' }">Назад</RouterLink>
+        </BaseButton>
+        <BaseButton variant="secondary" :to="{ name: 'interviews' }">Назад</BaseButton>
       </div>
-    </div>
+    </BaseCard>
 
-    <div v-else-if="stage === 'too-early'" class="card lobby">
+    <BaseCard v-else-if="stage === 'too-early'" class="lobby">
       <h2>Комната ещё закрыта</h2>
-      <p>
+      <p class="secondary">
         Подключиться можно с <strong>{{ formatDateTime(opensAt!) }}</strong>. Интервью начнётся
         <strong>{{ interview ? formatDateTime(interview.scheduledStart) : '' }}</strong>.
       </p>
-      <div class="row">
-        <button class="btn btn-primary" type="button" @click="join">Проверить снова</button>
-        <RouterLink class="btn" :to="{ name: 'interviews' }">Назад</RouterLink>
+      <div class="row lobby__actions">
+        <BaseButton variant="primary" @click="join">Проверить снова</BaseButton>
+        <BaseButton variant="secondary" :to="{ name: 'interviews' }">Назад</BaseButton>
       </div>
-    </div>
+    </BaseCard>
 
-    <div v-else-if="stage === 'error'" class="card lobby">
+    <BaseCard v-else-if="stage === 'error'" class="lobby">
       <h2>Не удалось открыть интервью</h2>
       <p class="field-error">{{ stageError }}</p>
-      <RouterLink class="btn" :to="{ name: 'interviews' }">К списку интервью</RouterLink>
-    </div>
+      <div class="lobby__actions">
+        <BaseButton variant="secondary" :to="{ name: 'interviews' }">К списку интервью</BaseButton>
+      </div>
+    </BaseCard>
 
     <div v-show="stage === 'room'" class="room">
       <section class="editor-column">
-        <div class="card toolbar row">
-          <span v-if="closed" class="badge badge-muted">интервью закрыто</span>
-          <template v-else>
-            <span class="badge" :class="editorState.connected ? 'badge-success' : 'badge-danger'">
-              {{ editorState.connected ? 'онлайн' : 'нет связи' }}
-            </span>
-            <span v-if="editorState.readOnly" class="badge badge-muted">только чтение</span>
-            <span class="badge badge-accent">запись: {{ recordingLabel[editorState.recordingStatus] }}</span>
-          </template>
-          <span v-if="remaining" class="mono">⏱ {{ remaining }}</span>
-          <span class="spacer" />
-          <label class="row">
-            <span class="muted">Язык</span>
-            <select v-model="currentLanguageId" class="input" :disabled="!isInterviewer || closed">
-              <option value="" disabled>не выбран</option>
-              <option v-for="language in languages" :key="language.id" :value="language.id">
-                {{ language.name }} {{ language.version }}
-              </option>
-            </select>
-          </label>
-        </div>
-        <div ref="editorHost" class="editor card" />
+        <BaseCard padding="sm" class="toolbar">
+          <div class="row">
+            <StatusBadge v-if="closed" tone="neutral" label="интервью закрыто" />
+            <template v-else>
+              <StatusBadge
+                :tone="editorState.connected ? 'success' : 'danger'"
+                :label="editorState.connected ? 'онлайн' : 'нет связи'"
+                dot
+              />
+              <StatusBadge v-if="editorState.readOnly" tone="neutral" label="только чтение" />
+              <StatusBadge
+                :tone="recordingTone[editorState.recordingStatus]"
+                :label="`запись: ${recordingLabel[editorState.recordingStatus]}`"
+              />
+            </template>
+            <span v-if="remaining" class="timer mono">⏱ {{ remaining }}</span>
+            <span class="spacer" />
+            <div class="language-picker">
+              <span class="muted">Язык</span>
+              <BaseSelect
+                v-model="currentLanguageId"
+                class="language-picker__select"
+                placeholder="не выбран"
+                :options="languageOptions"
+                :disabled="!isInterviewer || closed"
+              />
+            </div>
+          </div>
+        </BaseCard>
+
+        <BaseCard padding="none" class="editor-card">
+          <div ref="editorHost" class="editor" />
+        </BaseCard>
         <p v-if="editorState.closeCode === 4001" class="field-error">Вы открыли интервью в другой вкладке.</p>
       </section>
 
@@ -293,89 +320,109 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
         <div class="videos">
           <VideoTile v-for="tile in tiles" :key="tile.identity" :tile="tile" />
         </div>
-        <div class="row">
-          <button class="btn" type="button" :disabled="!mediaConnected" @click="toggleMicrophone">
-            {{ microphone ? 'Выключить микрофон' : 'Включить микрофон' }}
-          </button>
-          <button class="btn" type="button" :disabled="!mediaConnected" @click="toggleCamera">
-            {{ camera ? 'Выключить камеру' : 'Включить камеру' }}
-          </button>
-          <button class="btn btn-danger" type="button" @click="leave">Выйти</button>
-        </div>
 
-        <div class="card">
-          <h2>Участники</h2>
+        <BaseCard padding="sm">
+          <div class="row">
+            <BaseButton size="sm" variant="secondary" :disabled="!mediaConnected" @click="toggleMicrophone">
+              {{ microphone ? 'Выкл. микрофон' : 'Вкл. микрофон' }}
+            </BaseButton>
+            <BaseButton size="sm" variant="secondary" :disabled="!mediaConnected" @click="toggleCamera">
+              {{ camera ? 'Выкл. камеру' : 'Вкл. камеру' }}
+            </BaseButton>
+            <BaseButton size="sm" variant="danger" @click="leave">Выйти</BaseButton>
+          </div>
+        </BaseCard>
+
+        <BaseCard padding="sm">
+          <h3>Участники</h3>
           <ul class="participants">
-            <li v-for="participant in editorState.participants" :key="participant.personId">
+            <li v-for="participant in editorState.participants" :key="participant.personId" class="participant-row">
               <span class="dot" :class="{ online: participant.online }" />
-              {{ participant.name }}
+              <span>{{ participant.name }}</span>
               <span class="muted">{{ roleLabel[participant.role] }}</span>
               <span v-if="participant.personId === person?.id" class="muted">(вы)</span>
             </li>
           </ul>
-        </div>
+        </BaseCard>
 
-        <div v-if="isInterviewer && !closed" class="card controls">
-          <h2>Управление</h2>
+        <BaseCard v-if="isInterviewer && !closed" padding="sm" class="stack-sm">
+          <h3>Управление</h3>
           <div class="row">
-            <input v-model.number="extendMinutes" class="input" type="number" min="1" style="width: 80px" />
-            <span>мин.</span>
-            <button class="btn" type="button" :disabled="!session?.extension?.remainingMinutes" @click="extend">Продлить</button>
+            <BaseInput v-model="extendMinutes" class="extend-input" type="number" min="1" />
+            <span class="muted">мин.</span>
+            <BaseButton
+              size="sm"
+              variant="secondary"
+              :loading="extending"
+              :disabled="!session?.extension?.remainingMinutes"
+              @click="extend"
+            >
+              Продлить
+            </BaseButton>
           </div>
           <p v-if="session?.extension" class="muted">
             Минимум {{ session.extension.minMinutes }} мин., осталось {{ session.extension.remainingMinutes }} мин.
           </p>
           <div class="row">
-            <button class="btn btn-primary" type="button" @click="finish('COMPLETED')">Завершить</button>
-            <button class="btn btn-danger" type="button" @click="finish('CANCELLED')">Отменить</button>
+            <BaseButton size="sm" variant="primary" :loading="updatingStatus" @click="finish('COMPLETED')">
+              Завершить
+            </BaseButton>
+            <BaseButton size="sm" variant="danger" :loading="updatingStatus" @click="finish('CANCELLED')">
+              Отменить
+            </BaseButton>
           </div>
 
-          <h2>Приглашённые</h2>
+          <h3 class="controls-subtitle">Приглашённые</h3>
           <ul class="participants">
-            <li v-for="participant in roster" :key="participant.person.id">
-              {{ participant.person.name }} <span class="muted">{{ roleLabel[participant.role] }}</span>
-              <button
+            <li v-for="participant in roster" :key="participant.person.id" class="participant-row">
+              <span>{{ participant.person.name }}</span>
+              <span class="muted">{{ roleLabel[participant.role] }}</span>
+              <span class="spacer" />
+              <BaseButton
                 v-if="participant.role === 'MEMBER'"
-                class="btn btn-danger small"
-                type="button"
+                size="sm"
+                variant="danger"
                 @click="remove(participant.person.id)"
               >
                 Удалить
-              </button>
+              </BaseButton>
             </li>
           </ul>
-          <div class="row">
-            <input v-model="inviteId" class="input mono" placeholder="ID сотрудника" size="20" />
-            <button class="btn" type="button" :disabled="!inviteId.trim()" @click="invite">Пригласить</button>
-          </div>
+          <form class="row" @submit.prevent="inviteId.trim() && invite()">
+            <BaseInput v-model="inviteId" class="invite-input" placeholder="ID сотрудника" mono />
+            <BaseButton size="sm" variant="secondary" type="submit" :loading="inviting" :disabled="!inviteId.trim()">
+              Пригласить
+            </BaseButton>
+          </form>
           <p class="muted">Демо: dev@demo.local — 00000000-0000-0000-0000-00000000a003</p>
-        </div>
+        </BaseCard>
       </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
-.wide {
-  max-width: 1500px;
-}
-
-.title h1 {
-  margin: 0;
-}
-
-.title {
+.room-header {
   margin-bottom: var(--space-m);
+}
+
+.room-meta {
+  margin: var(--space-xs) 0 0;
 }
 
 .lobby {
   max-width: 560px;
 }
 
+.lobby__actions {
+  margin-top: var(--space-m);
+}
+
 .room {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: var(--space-m);
+  align-items: start;
 }
 
 .editor-column {
@@ -384,17 +431,27 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
   gap: var(--space-s);
 }
 
-.toolbar {
-  padding: var(--space-s);
+.timer {
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  color: var(--color-text-secondary);
 }
 
-.spacer {
-  flex: 1;
+.language-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.language-picker__select {
+  min-width: 180px;
+}
+
+.editor-card {
+  overflow: hidden;
 }
 
 .editor {
-  padding: 0;
-  overflow: hidden;
   height: 70vh;
 }
 
@@ -421,10 +478,17 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
 .participants {
   list-style: none;
   padding: 0;
-  margin: 0 0 var(--space-s);
+  margin: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+}
+
+.participant-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-size: var(--font-size-s);
 }
 
 .dot {
@@ -433,25 +497,24 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
   height: 8px;
   border-radius: 50%;
   background: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 .dot.online {
   background: var(--color-success);
 }
 
-.controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-s);
+.extend-input {
+  width: 88px;
 }
 
-.controls h2 {
-  margin: var(--space-s) 0 0;
+.invite-input {
+  flex: 1;
+  min-width: 160px;
 }
 
-.small {
-  padding: 0 var(--space-s);
-  font-size: var(--font-size-s);
+.controls-subtitle {
+  margin-top: var(--space-s);
 }
 
 @media (max-width: 1000px) {
