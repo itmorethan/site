@@ -92,6 +92,25 @@ export const router = createRouter({
       meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'] },
     },
     {
+      path: '/tasks',
+      name: 'tasks',
+      component: () => import('@/views/TasksView.vue'),
+      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+    },
+    {
+      path: '/tasks/new',
+      name: 'task-create',
+      component: () => import('@/views/TaskEditorView.vue'),
+      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+    },
+    {
+      path: '/tasks/:taskId',
+      name: 'task-edit',
+      component: () => import('@/views/TaskEditorView.vue'),
+      props: true,
+      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('@/views/ProfileView.vue'),

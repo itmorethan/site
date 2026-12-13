@@ -34,6 +34,11 @@ export const navItems: NavItem[] = [
     roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'],
   },
   {
+    label: 'Задачи',
+    to: { name: 'tasks' },
+    roles: ['TEAM_LEAD', 'ADMIN'],
+  },
+  {
     label: 'Интервью',
     to: { name: 'interviews' },
     roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'],
