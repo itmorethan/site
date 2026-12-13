@@ -15,7 +15,7 @@ const home = computed(() => homeRoute(person.value?.role))
 
 async function signOut() {
   await logout()
-  await router.push({ name: 'login' })
+  await router.replace({ name: 'login' })
 }
 </script>
 

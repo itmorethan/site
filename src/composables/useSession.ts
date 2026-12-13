@@ -39,13 +39,15 @@ export function useSession() {
 
   function clearSession(): void {
     person.value = null
-    loaded = null
+    loaded = Promise.resolve()
     queryClient.clear()
   }
 
   async function logout(): Promise<void> {
     try {
       await auth.logout()
+    } catch {
+      // Clear local session state even if the backend session is already invalidated.
     } finally {
       clearSession()
     }
