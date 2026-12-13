@@ -47,7 +47,6 @@ const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
 const canManageAttempt = computed(() => person.value?.role === 'CANDIDATE' || person.value?.role === 'ADMIN')
 
 const contestQuery = useContest(() => contestId)
-const tasksQuery = useContestTasks(() => contestId)
 const attemptsQuery = useContestAttempts(() => contestId)
 const languagesQuery = useLanguages()
 
@@ -55,15 +54,8 @@ const startAttemptMutation = useStartContestAttempt(() => contestId)
 const finishAttemptMutation = useFinishContestAttempt(() => contestId)
 
 const contest = computed(() => contestQuery.data.value ?? null)
-const tasks = computed(() => tasksQuery.data.value ?? [])
 const attempts = computed(() => attemptsQuery.data.value ?? [])
 const languages = computed(() => languagesQuery.data.value ?? [])
-const loading = computed(() => contestQuery.isPending.value || tasksQuery.isPending.value)
-const errorMessage = computed(() => {
-  const err = contestQuery.error.value ?? tasksQuery.error.value
-  if (!err) return null
-  return err instanceof ApiError ? err.message : 'Не удалось загрузить контест'
-})
 
 const nowMs = ref(Date.now())
 let timerId: ReturnType<typeof setInterval> | null = null
@@ -77,6 +69,31 @@ const myAttempts = computed(() => {
 const activeAttempt = computed<ContestAttempt | null>(
   () => myAttempts.value.find((a) => a.active && new Date(a.expiresAt).getTime() > nowMs.value) ?? null,
 )
+
+const canViewTasks = computed(() => {
+  const role = person.value?.role
+  if (role === 'CANDIDATE') return activeAttempt.value !== null
+  return ['HR', 'TEAM_LEAD', 'ADMIN'].includes(role ?? '')
+})
+const canViewTests = computed(() => {
+  const role = person.value?.role
+  if (role === 'CANDIDATE') return activeAttempt.value !== null
+  return ['TEAM_LEAD', 'ADMIN'].includes(role ?? '')
+})
+const tasksQuery = useContestTasks(() => contestId, canViewTasks)
+const tasks = computed(() => (canViewTasks.value ? tasksQuery.data.value ?? [] : []))
+
+const loading = computed(
+  () =>
+    contestQuery.isPending.value ||
+    attemptsQuery.isPending.value ||
+    (canViewTasks.value && tasksQuery.isPending.value),
+)
+const errorMessage = computed(() => {
+  const err = contestQuery.error.value ?? (canViewTasks.value ? tasksQuery.error.value : null)
+  if (!err) return null
+  return err instanceof ApiError ? err.message : 'Не удалось загрузить контест'
+})
 
 const remainingSeconds = computed(() => {
   if (!activeAttempt.value) return 0
@@ -197,7 +214,7 @@ const attemptFilterOptions = computed<SelectOption[]>(() =>
   myAttempts.value.map((a) => ({ value: a.id, label: `Попытка #${a.attemptNumber}` })),
 )
 
-const testsQuery = useTaskTests(selectedTaskId)
+const testsQuery = useTaskTests(selectedTaskId, canViewTests)
 const openTests = computed(() => (testsQuery.data.value ?? []).filter((t) => !t.hidden))
 
 const submissionsFilter = computed(() => ({
@@ -206,7 +223,7 @@ const submissionsFilter = computed(() => ({
   taskId: selectedTaskId.value ?? undefined,
   size: 20,
 }))
-const submissionsQuery = useSubmissions(submissionsFilter, () => Boolean(selectedTaskId.value))
+const submissionsQuery = useSubmissions(submissionsFilter, () => canViewTasks.value && Boolean(selectedTaskId.value))
 const submissions = computed(() => submissionsQuery.data.value?.content ?? [])
 
 const sourceQuery = useSubmissionSource(viewedSubmissionId)
@@ -295,7 +312,29 @@ async function submitSolution() {
         </div>
       </BaseCard>
 
-      <EmptyState v-if="!tasks.length" title="В контесте пока нет задач" />
+      <EmptyState
+        v-if="!canViewTasks && isCandidate"
+        :title="canStartAttempt ? 'Задачи откроются после начала попытки' : 'Попытки контеста исчерпаны'"
+        :description="
+          canStartAttempt
+            ? `Нажмите «Начать попытку», чтобы увидеть условия задач и отправлять решения. После старта запустится таймер на ${formatIsoDuration(contest.duration)}.`
+            : 'Доступ к условиям задач закрыт, так как у вас нет активной попытки.'
+        "
+      >
+        <template v-if="canStartAttempt" #actions>
+          <BaseButton variant="primary" :loading="startingAttempt" @click="startAttempt">
+            Начать попытку
+          </BaseButton>
+        </template>
+      </EmptyState>
+
+      <EmptyState
+        v-else-if="!canViewTasks"
+        title="Просмотр задач недоступен для вашей роли"
+        description="Вы можете просматривать общую информацию о контесте и историю попыток."
+      />
+
+      <EmptyState v-else-if="!tasks.length" title="В контесте пока нет задач" />
 
       <div v-else class="page-sidebar">
         <BaseCard tag="aside" padding="sm" class="stack-sm">
@@ -431,36 +470,36 @@ async function submitSolution() {
               </tbody>
             </table>
           </BaseCard>
-
-          <BaseCard v-if="myAttempts.length" padding="none" class="table-card">
-            <div class="table-card__header">
-              <h2>История попыток</h2>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Попытка</th>
-                  <th>Статус</th>
-                  <th>Начата</th>
-                  <th>Истекает / Завершена</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="attempt in myAttempts" :key="attempt.id">
-                  <td><strong>#{{ attempt.attemptNumber }}</strong></td>
-                  <td>
-                    <StatusBadge :tone="attemptStatus(attempt).tone" :label="attemptStatus(attempt).label" />
-                  </td>
-                  <td class="muted">{{ formatDateTime(attempt.startedAt) }}</td>
-                  <td class="muted">
-                    {{ attempt.finishedAt ? formatDateTime(attempt.finishedAt) : formatDateTime(attempt.expiresAt) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </BaseCard>
         </div>
       </div>
+
+      <BaseCard v-if="myAttempts.length" padding="none" class="table-card attempts-history">
+        <div class="table-card__header">
+          <h2>История попыток</h2>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Попытка</th>
+              <th>Статус</th>
+              <th>Начата</th>
+              <th>Истекает / Завершена</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="attempt in myAttempts" :key="attempt.id">
+              <td><strong>#{{ attempt.attemptNumber }}</strong></td>
+              <td>
+                <StatusBadge :tone="attemptStatus(attempt).tone" :label="attemptStatus(attempt).label" />
+              </td>
+              <td class="muted">{{ formatDateTime(attempt.startedAt) }}</td>
+              <td class="muted">
+                {{ attempt.finishedAt ? formatDateTime(attempt.finishedAt) : formatDateTime(attempt.expiresAt) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </BaseCard>
     </template>
 
     <ConfirmModal
@@ -495,6 +534,10 @@ async function submitSolution() {
 
 .attempt-bar {
   margin-bottom: var(--space-l);
+}
+
+.attempts-history {
+  margin-top: var(--space-l);
 }
 
 .attempt-bar__content {
