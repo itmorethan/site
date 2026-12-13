@@ -170,6 +170,37 @@ function toggleCode(submissionId: string) {
       <template v-else-if="application">
         <div v-if="activeTab === 'profile'" class="stack">
           <section class="panel">
+            <h3>HR-метрики</h3>
+            <div v-if="entry.scoreMetrics" class="metrics-grid">
+              <div class="metric-box">
+                <span class="metric-box__label">Мотивация</span>
+                <strong>{{ entry.scoreMetrics.motivation }}</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-box__label">Soft skills</span>
+                <strong>{{ entry.scoreMetrics.softSkills }}</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-box__label">Pet-проекты</span>
+                <strong>{{ entry.scoreMetrics.petProjects }}</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-box__label">Опыт работы</span>
+                <strong>{{ entry.scoreMetrics.jobExp }}</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-box__label">Hard skills</span>
+                <strong>{{ entry.scoreMetrics.hardSkills }}</strong>
+              </div>
+              <div class="metric-box">
+                <span class="metric-box__label">Формат работы</span>
+                <strong>{{ entry.scoreMetrics.workFormat }}</strong>
+              </div>
+            </div>
+            <p v-else class="muted panel__value">HR-оценок пока нет.</p>
+          </section>
+
+          <section class="panel">
             <div class="panel__header">
               <h3>Резюме</h3>
               <BaseButton
@@ -427,6 +458,34 @@ function toggleCode(submissionId: string) {
 .panel__value {
   margin: 0;
   word-break: break-word;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-s);
+}
+
+.metric-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-s);
+  padding: 8px 12px;
+  border-radius: var(--radius-s);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-s);
+}
+
+.metric-box__label {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 640px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .form-details {

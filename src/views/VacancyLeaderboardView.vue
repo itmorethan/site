@@ -232,7 +232,6 @@ function resetWeights() {
                   <th>Кандидат</th>
                   <th>Статус</th>
                   <th>Итоговый балл</th>
-                  <th>HR-метрики</th>
                   <th></th>
                 </tr>
               </thead>
@@ -253,23 +252,8 @@ function resetWeights() {
                   <td>
                     <StatusBadge tone="info" :label="entry.score.toFixed(2)" />
                   </td>
-                  <td class="muted">
-                    <template v-if="entry.scoreMetrics">
-                      Мот: {{ entry.scoreMetrics.motivation }} · Soft: {{ entry.scoreMetrics.softSkills }} · Pet:
-                      {{ entry.scoreMetrics.petProjects }} · Опыт: {{ entry.scoreMetrics.jobExp }} · Hard:
-                      {{ entry.scoreMetrics.hardSkills }} · Форм: {{ entry.scoreMetrics.workFormat }}
-                    </template>
-                    <template v-else>Нет HR-оценок</template>
-                  </td>
                   <td>
                     <div class="row actions">
-                      <BaseButton
-                        size="sm"
-                        variant="primary"
-                        :to="{ name: 'application-detail', params: { applicationId: entry.applicationId } }"
-                      >
-                        Отклик
-                      </BaseButton>
                       <BaseButton
                         v-if="canSchedule"
                         size="sm"
