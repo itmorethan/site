@@ -17,6 +17,7 @@ const { banners, show, dismiss } = useBanners()
 
 const canViewMembers = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 const canManageMembers = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
+const canViewAnalytics = computed(() => ['TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 
 const roleFilter = ref<Role | ''>('')
 const selectedPersonId = ref('')
@@ -132,6 +133,14 @@ async function removeMember(personId: string) {
               <td class="muted">{{ member.githubUsername || '—' }}</td>
               <td>
                 <div class="row actions">
+                  <BaseButton
+                    v-if="canViewAnalytics"
+                    size="sm"
+                    variant="secondary"
+                    :to="{ name: 'person-analytics', params: { personId: member.id } }"
+                  >
+                    Аналитика
+                  </BaseButton>
                   <BaseButton v-if="canManageMembers" size="sm" variant="danger" @click="removeMember(member.id)">
                     Исключить
                   </BaseButton>

@@ -27,6 +27,7 @@ const { banners, show, dismiss } = useBanners()
 
 const canManage = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
 const isAdmin = computed(() => person.value?.role === 'ADMIN')
+const canViewAnalytics = computed(() => ['TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 
 const searchDraft = ref('')
 const search = ref('')
@@ -252,6 +253,14 @@ async function confirmDelete() {
               <td class="muted">{{ item.githubUsername || '—' }}</td>
               <td>
                 <div class="row actions">
+                  <BaseButton
+                    v-if="canViewAnalytics && item.role !== 'CANDIDATE'"
+                    size="sm"
+                    variant="secondary"
+                    :to="{ name: 'person-analytics', params: { personId: item.id } }"
+                  >
+                    Аналитика
+                  </BaseButton>
                   <template v-if="canManage">
                     <BaseButton size="sm" variant="secondary" @click="openEdit(item)">Изменить</BaseButton>
                     <BaseButton

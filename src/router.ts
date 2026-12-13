@@ -156,6 +156,25 @@ export const router = createRouter({
       meta: { roles: ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
     },
     {
+      path: '/analytics/hiring',
+      name: 'hiring-analytics',
+      component: () => import('@/views/HiringAnalyticsView.vue'),
+      meta: { roles: ['MANAGER'] },
+    },
+    {
+      path: '/analytics/me',
+      name: 'my-analytics',
+      component: () => import('@/views/PersonAnalyticsView.vue'),
+      meta: { roles: ['DEVELOPER', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+    },
+    {
+      path: '/analytics/persons/:personId',
+      name: 'person-analytics',
+      component: () => import('@/views/PersonAnalyticsView.vue'),
+      props: true,
+      meta: { roles: ['DEVELOPER', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('@/views/ProfileView.vue'),
