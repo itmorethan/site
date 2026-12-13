@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useSession } from '@/composables/useSession'
 import { useTheme } from '@/composables/useTheme'
 import { homeRoute, roleDisplayLabel, visibleNavItems } from '@/navigation'
@@ -23,8 +24,10 @@ async function signOut() {
     <div class="header__inner">
       <div class="header__left">
         <RouterLink class="brand" :to="home">
-          <span class="brand__badge" aria-hidden="true">it</span>
-          <span class="brand__name">ITMO're than team</span>
+          <span class="brand__badge" aria-hidden="true">
+            <BrandLogo :size="22" />
+          </span>
+          <span class="brand__name">IT's MOre than TEAM</span>
         </RouterLink>
 
         <nav v-if="links.length" class="nav" aria-label="Основная навигация">

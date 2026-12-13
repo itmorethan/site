@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { BaseButton, BaseCard, BaseInput } from '@/components/ui'
 import { useSession } from '@/composables/useSession'
 import { homeRoute } from '@/navigation'
@@ -71,8 +72,13 @@ async function submit() {
   <div class="page">
     <BaseCard class="register" padding="lg">
       <div class="register__brand">
-        <span class="register__logo">it</span>
-        <h1>Регистрация кандидата</h1>
+        <span class="register__logo">
+          <BrandLogo :size="22" />
+        </span>
+        <div>
+          <div class="muted">IT's MOre than TEAM</div>
+          <h1>Регистрация кандидата</h1>
+        </div>
       </div>
 
       <form class="stack" novalidate @submit.prevent="submit">
