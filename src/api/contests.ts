@@ -1,17 +1,16 @@
 import { request } from './http'
-import type { Contest, Page, SortDirection, Task } from './types'
+import type { Contest, ContestAttempt, Page, Task } from './types'
 
 export interface ContestFilter {
   page?: number
   size?: number
-  sort?: string
-  order?: SortDirection
+  vacancyId?: string
 }
 
 export interface ContestPayload {
   name: string
-  scheduledTime: string
   duration: string
+  maxAttempts: number
 }
 
 const base = (contestId: string) => `/api/contests/${encodeURIComponent(contestId)}`
@@ -39,3 +38,14 @@ export const addTaskToContest = (contestId: string, taskId: string, maxAttempts:
 
 export const removeTaskFromContest = (contestId: string, taskId: string) =>
   request<void>(`${base(contestId)}/tasks/${encodeURIComponent(taskId)}`, { method: 'DELETE' })
+
+export const getContestAttempts = (contestId: string, personId?: string, signal?: AbortSignal) =>
+  request<ContestAttempt[]>(`${base(contestId)}/attempts`, { query: { personId }, signal })
+
+export const startContestAttempt = (contestId: string) =>
+  request<ContestAttempt>(`${base(contestId)}/attempts`, { method: 'POST' })
+
+export const finishContestAttempt = (contestId: string, attemptId: string) =>
+  request<ContestAttempt>(`${base(contestId)}/attempts/${encodeURIComponent(attemptId)}/finish`, {
+    method: 'POST',
+  })

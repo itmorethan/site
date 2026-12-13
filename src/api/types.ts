@@ -99,9 +99,19 @@ export interface Vacancy {
 export interface Contest {
   id: string
   name: string
-  scheduledTime: string
   duration: string
-  endTime: string
+  maxAttempts: number
+}
+
+export interface ContestAttempt {
+  id: string
+  contestId: string
+  personId: string
+  attemptNumber: number
+  startedAt: string
+  expiresAt: string
+  finishedAt: string | null
+  active: boolean
 }
 
 export interface Resume {
@@ -229,6 +239,7 @@ export interface Submission {
   id: string
   sender: PersonSummary
   contestId: string
+  contestAttemptId: string
   taskId: string
   language: Language
   status: SubmissionStatus

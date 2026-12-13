@@ -5,6 +5,7 @@ export interface SubmissionFilter {
   page?: number
   size?: number
   contestId?: string
+  contestAttemptId?: string
   taskId?: string
   senderId?: string
   status?: SubmissionStatus | ''
