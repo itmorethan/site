@@ -175,6 +175,27 @@ export const router = createRouter({
       meta: { roles: ['DEVELOPER', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
     },
     {
+      path: '/admin/companies',
+      name: 'admin-companies',
+      component: () => import('@/views/AdminCatalogsView.vue'),
+      props: { tab: 'companies' },
+      meta: { roles: ['ADMIN'] },
+    },
+    {
+      path: '/admin/skills',
+      name: 'admin-skills',
+      component: () => import('@/views/AdminCatalogsView.vue'),
+      props: { tab: 'skills' },
+      meta: { roles: ['ADMIN'] },
+    },
+    {
+      path: '/admin/languages',
+      name: 'admin-languages',
+      component: () => import('@/views/AdminCatalogsView.vue'),
+      props: { tab: 'languages' },
+      meta: { roles: ['ADMIN'] },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('@/views/ProfileView.vue'),

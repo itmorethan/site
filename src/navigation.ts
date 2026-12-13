@@ -68,6 +68,11 @@ export const navItems: NavItem[] = [
     to: { name: 'my-analytics' },
     roles: ['DEVELOPER'],
   },
+  {
+    label: 'Справочники',
+    to: { name: 'admin-companies' },
+    roles: ['ADMIN'],
+  },
 ]
 
 export function visibleNavItems(role: Role | null | undefined): NavItem[] {
@@ -83,5 +88,6 @@ export function homeRoute(role: Role | null | undefined): RouteLocationRaw {
   if (role === 'HR') return { name: 'screening' }
   if (role === 'DEVELOPER') return { name: 'my-analytics' }
   if (role === 'MANAGER') return { name: 'hiring-analytics' }
+  if (role === 'ADMIN') return { name: 'admin-companies' }
   return { name: 'interviews' }
 }
