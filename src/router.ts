@@ -33,6 +33,19 @@ export const router = createRouter({
       meta: { public: true, guestOnly: true },
     },
     {
+      path: '/vacancies',
+      name: 'vacancies',
+      component: () => import('@/views/VacanciesView.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/vacancies/:vacancyId',
+      name: 'vacancy-detail',
+      component: () => import('@/views/VacancyDetailView.vue'),
+      props: true,
+      meta: { public: true },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('@/views/ProfileView.vue'),

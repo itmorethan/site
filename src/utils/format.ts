@@ -1,0 +1,48 @@
+import type { VacancyStatus, WorkFormat } from '@/api/types'
+import type { BadgeTone } from '@/components/ui'
+
+const salaryFormatter = new Intl.NumberFormat('ru-RU')
+
+export function formatSalary(salary: number | null | undefined): string {
+  if (salary === null || salary === undefined) return 'Зарплата не указана'
+  return `от ${salaryFormatter.format(salary)} ₽`
+}
+
+export function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString('ru-RU', { dateStyle: 'medium' })
+}
+
+export function formatDateTime(value: string): string {
+  return new Date(value).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+export function formatIsoDuration(iso: string): string {
+  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i.exec(iso)
+  if (!match) return iso
+  const hours = Number(match[1] ?? 0)
+  const minutes = Number(match[2] ?? 0)
+  const parts: string[] = []
+  if (hours) parts.push(`${hours} ч`)
+  if (minutes) parts.push(`${minutes} мин`)
+  return parts.length ? parts.join(' ') : iso
+}
+
+export const vacancyStatusLabel: Record<VacancyStatus, string> = {
+  DRAFT: 'Черновик',
+  OPEN: 'Открыта',
+  CLOSED: 'Закрыта',
+  ARCHIVE: 'В архиве',
+}
+
+export const vacancyStatusTone: Record<VacancyStatus, BadgeTone> = {
+  DRAFT: 'neutral',
+  OPEN: 'success',
+  CLOSED: 'warning',
+  ARCHIVE: 'neutral',
+}
+
+export const workFormatLabel: Record<WorkFormat, string> = {
+  OFFICE: 'Офис',
+  DISTANT: 'Удалённо',
+  HYBRID: 'Гибрид',
+}

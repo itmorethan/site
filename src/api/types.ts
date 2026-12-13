@@ -71,6 +71,39 @@ export interface VacancySummary {
   status: VacancyStatus
 }
 
+export interface VacancyListItem {
+  id: string
+  title: string
+  city: string | null
+  salary: number | null
+  status: VacancyStatus
+  createdAt: string
+  companyId: string
+  companyName: string
+}
+
+export interface Vacancy {
+  id: string
+  title: string
+  description: string
+  team: TeamSummary
+  company: Company
+  city: string | null
+  status: VacancyStatus
+  salary: number | null
+  skills: Skill[]
+  createdAt: string
+  closedAt: string | null
+}
+
+export interface Contest {
+  id: string
+  name: string
+  scheduledTime: string
+  duration: string
+  endTime: string
+}
+
 export interface InterviewFeedback {
   id: string
   review: string

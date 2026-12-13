@@ -19,6 +19,11 @@ export const roleDisplayLabel: Record<Role, string> = {
 
 export const navItems: NavItem[] = [
   {
+    label: 'Вакансии',
+    to: { name: 'vacancies' },
+    public: true,
+  },
+  {
     label: 'Интервью',
     to: { name: 'interviews' },
     roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'],
@@ -34,6 +39,6 @@ export function visibleNavItems(role: Role | null | undefined): NavItem[] {
 }
 
 export function homeRoute(role: Role | null | undefined): RouteLocationRaw {
-  if (!role) return { name: 'login' }
+  if (!role || role === 'CANDIDATE' || role === 'TEAM_LEAD') return { name: 'vacancies' }
   return { name: 'interviews' }
 }
