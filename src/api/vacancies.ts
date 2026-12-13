@@ -47,3 +47,9 @@ export const updateVacancyStatus = (vacancyId: string, status: VacancyStatus) =>
 
 export const getVacancyContests = (vacancyId: string, signal?: AbortSignal) =>
   request<Contest[]>(`${base(vacancyId)}/contests`, { signal })
+
+export const attachContestToVacancy = (vacancyId: string, contestId: string) =>
+  request<void>(`${base(vacancyId)}/contests/${encodeURIComponent(contestId)}`, { method: 'PUT' })
+
+export const detachContestFromVacancy = (vacancyId: string, contestId: string) =>
+  request<void>(`${base(vacancyId)}/contests/${encodeURIComponent(contestId)}`, { method: 'DELETE' })

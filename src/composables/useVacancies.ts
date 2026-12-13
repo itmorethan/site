@@ -82,3 +82,23 @@ export function useUpdateVacancyStatus(vacancyId: MaybeRefOrGetter<string>) {
     },
   })
 }
+
+export function useAttachContestToVacancy(vacancyId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (contestId: string) => api.attachContestToVacancy(toValue(vacancyId), contestId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: vacancyKeys.contests(toValue(vacancyId)) })
+    },
+  })
+}
+
+export function useDetachContestFromVacancy(vacancyId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (contestId: string) => api.detachContestFromVacancy(toValue(vacancyId), contestId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: vacancyKeys.contests(toValue(vacancyId)) })
+    },
+  })
+}

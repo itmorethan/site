@@ -15,8 +15,16 @@ import {
   type SelectOption,
 } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
+import { useContests } from '@/composables/useContests'
 import { useSession } from '@/composables/useSession'
-import { useDeleteVacancy, useUpdateVacancyStatus, useVacancy, useVacancyContests } from '@/composables/useVacancies'
+import {
+  useAttachContestToVacancy,
+  useDeleteVacancy,
+  useDetachContestFromVacancy,
+  useUpdateVacancyStatus,
+  useVacancy,
+  useVacancyContests,
+} from '@/composables/useVacancies'
 import {
   formatDate,
   formatDateTime,
@@ -37,15 +45,27 @@ const vacancyQuery = useVacancy(() => vacancyId)
 const contestsQuery = useVacancyContests(() => vacancyId)
 const deleteMutation = useDeleteVacancy()
 const statusMutation = useUpdateVacancyStatus(() => vacancyId)
+const attachContestMutation = useAttachContestToVacancy(() => vacancyId)
+const detachContestMutation = useDetachContestFromVacancy(() => vacancyId)
 
 const vacancy = computed(() => vacancyQuery.data.value ?? null)
 const contests = computed(() => contestsQuery.data.value ?? [])
 const loading = computed(() => vacancyQuery.isPending.value)
 const deleting = computed(() => deleteMutation.isPending.value)
 const updatingStatus = computed(() => statusMutation.isPending.value)
+const attachingContest = computed(() => attachContestMutation.isPending.value)
 
 const isTeamLead = computed(() => person.value?.role === 'TEAM_LEAD')
 const canChangeStatus = computed(() => ['TEAM_LEAD', 'HR'].includes(person.value?.role ?? ''))
+
+const allContestsQuery = useContests({ size: 100 }, isTeamLead)
+const attachedContestIds = computed(() => new Set(contests.value.map((c) => c.id)))
+const availableContestOptions = computed<SelectOption[]>(() =>
+  (allContestsQuery.data.value?.content ?? [])
+    .filter((c) => !attachedContestIds.value.has(c.id))
+    .map((c) => ({ value: c.id, label: c.name })),
+)
+const selectedContestId = ref('')
 
 const selectedStatus = ref<VacancyStatus>('OPEN')
 const deleteModalOpen = ref(false)
@@ -90,6 +110,26 @@ async function confirmDelete() {
     await router.replace({ name: 'vacancies' })
   } catch (e) {
     show('danger', e instanceof ApiError ? e.message : 'Не удалось удалить вакансию')
+  }
+}
+
+async function attachContest() {
+  if (!selectedContestId.value) return
+  try {
+    await attachContestMutation.mutateAsync(selectedContestId.value)
+    selectedContestId.value = ''
+    show('success', 'Контест привязан к вакансии')
+  } catch (e) {
+    show('danger', e instanceof ApiError ? e.message : 'Не удалось привязать контест')
+  }
+}
+
+async function detachContest(contestId: string) {
+  try {
+    await detachContestMutation.mutateAsync(contestId)
+    show('success', 'Контест отвязан от вакансии')
+  } catch (e) {
+    show('danger', e instanceof ApiError ? e.message : 'Не удалось отвязать контест')
   }
 }
 </script>
@@ -176,9 +216,24 @@ async function confirmDelete() {
         </template>
       </BaseCard>
 
-      <BaseCard v-if="contests.length">
+      <BaseCard v-if="contests.length || isTeamLead" class="stack">
         <h2>Тестовые контесты</h2>
-        <div class="stack-sm">
+
+        <form v-if="isTeamLead" class="row" @submit.prevent="attachContest">
+          <BaseSelect
+            v-model="selectedContestId"
+            class="attach-contest-select"
+            placeholder="Привязать контест к вакансии"
+            :options="availableContestOptions"
+          />
+          <BaseButton size="sm" variant="primary" type="submit" :loading="attachingContest" :disabled="!selectedContestId">
+            Привязать
+          </BaseButton>
+        </form>
+
+        <p v-if="!contests.length" class="muted">К вакансии пока не привязано ни одного контеста.</p>
+
+        <div v-else class="stack-sm">
           <div v-for="contest in contests" :key="contest.id" class="contest-row">
             <div>
               <strong>{{ contest.name }}</strong>
@@ -187,14 +242,19 @@ async function confirmDelete() {
                 · длительность {{ formatIsoDuration(contest.duration) }}
               </div>
             </div>
-            <BaseButton
-              v-if="person && ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'].includes(person.role)"
-              size="sm"
-              variant="secondary"
-              :to="{ name: 'contest-solve', params: { contestId: contest.id } }"
-            >
-              Открыть
-            </BaseButton>
+            <div class="row">
+              <BaseButton
+                v-if="person && ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'].includes(person.role)"
+                size="sm"
+                variant="secondary"
+                :to="{ name: 'contest-solve', params: { contestId: contest.id } }"
+              >
+                Открыть
+              </BaseButton>
+              <BaseButton v-if="isTeamLead" size="sm" variant="danger" @click="detachContest(contest.id)">
+                Отвязать
+              </BaseButton>
+            </div>
           </div>
         </div>
       </BaseCard>
@@ -266,6 +326,11 @@ async function confirmDelete() {
 
 .status-controls__select {
   min-width: 180px;
+}
+
+.attach-contest-select {
+  flex: 1;
+  min-width: 240px;
 }
 
 .description {

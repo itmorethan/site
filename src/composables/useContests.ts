@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as contestsApi from '@/api/contests'
 import * as tasksApi from '@/api/tasks'
@@ -12,10 +12,11 @@ export const contestKeys = {
   taskTests: (id: string) => ['tasks', id, 'tests'] as const,
 }
 
-export function useContests(filter: MaybeRefOrGetter<contestsApi.ContestFilter>) {
+export function useContests(filter: MaybeRefOrGetter<contestsApi.ContestFilter>, enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery({
     queryKey: computed(() => contestKeys.list(toValue(filter))),
     queryFn: ({ signal }) => contestsApi.getContests(toValue(filter), signal),
+    enabled: computed(() => Boolean(toValue(enabled))),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   })
@@ -54,5 +55,59 @@ export function useTaskTests(taskId: MaybeRefOrGetter<string | null>) {
     queryFn: ({ signal }) => tasksApi.getTaskTests(toValue(taskId)!, signal),
     enabled: computed(() => Boolean(toValue(taskId))),
     staleTime: 60_000,
+  })
+}
+
+export function useCreateContest() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: contestsApi.ContestPayload) => contestsApi.createContest(payload),
+    onSuccess: (created) => {
+      queryClient.setQueryData(contestKeys.detail(created.id), created)
+      void queryClient.invalidateQueries({ queryKey: contestKeys.all })
+    },
+  })
+}
+
+export function useUpdateContest(contestId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: contestsApi.ContestPayload) => contestsApi.updateContest(toValue(contestId), payload),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(contestKeys.detail(updated.id), updated)
+      void queryClient.invalidateQueries({ queryKey: contestKeys.all })
+    },
+  })
+}
+
+export function useDeleteContest() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (contestId: string) => contestsApi.deleteContest(contestId),
+    onSuccess: (_data, contestId) => {
+      queryClient.removeQueries({ queryKey: contestKeys.detail(contestId) })
+      void queryClient.invalidateQueries({ queryKey: contestKeys.all })
+    },
+  })
+}
+
+export function useAddTaskToContest(contestId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ taskId, maxAttempts }: { taskId: string; maxAttempts: number }) =>
+      contestsApi.addTaskToContest(toValue(contestId), taskId, maxAttempts),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: contestKeys.tasks(toValue(contestId)) })
+    },
+  })
+}
+
+export function useRemoveTaskFromContest(contestId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (taskId: string) => contestsApi.removeTaskFromContest(toValue(contestId), taskId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: contestKeys.tasks(toValue(contestId)) })
+    },
   })
 }
