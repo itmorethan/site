@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { ApiError } from '@/api/http'
-import type { ApplicationStatus } from '@/api/types'
+import type { ApplicationStatus, LeaderboardEntry } from '@/api/types'
 import type { LeaderboardFilter } from '@/api/vacancies'
 import BannerList from '@/components/BannerList.vue'
+import LeaderboardCandidateModal from '@/components/LeaderboardCandidateModal.vue'
 import ScheduleInterviewModal from '@/components/ScheduleInterviewModal.vue'
 import {
   BaseButton,
@@ -37,6 +38,19 @@ const scheduleModalOpen = computed({
     if (!value) scheduleAppId.value = null
   },
 })
+
+const selectedEntry = ref<LeaderboardEntry | null>(null)
+const candidateModalOpen = computed({
+  get: () => selectedEntry.value !== null,
+  set: (value: boolean) => {
+    if (!value) selectedEntry.value = null
+  },
+})
+
+function openScheduleFromModal(applicationId: string) {
+  selectedEntry.value = null
+  scheduleAppId.value = applicationId
+}
 
 const WEIGHT_FIELDS = [
   { key: 'motivationWeight', label: 'Мотивация' },
@@ -226,7 +240,9 @@ function resetWeights() {
                 <tr v-for="(entry, idx) in entries" :key="entry.applicationId">
                   <td><strong>{{ page * 20 + idx + 1 }}</strong></td>
                   <td>
-                    <strong>{{ entry.candidate.name }}</strong>
+                    <button type="button" class="candidate-link" @click="selectedEntry = entry">
+                      {{ entry.candidate.name }}
+                    </button>
                   </td>
                   <td>
                     <StatusBadge
@@ -279,6 +295,14 @@ function resetWeights() {
       </section>
     </div>
 
+    <LeaderboardCandidateModal
+      v-model:open="candidateModalOpen"
+      :entry="selectedEntry"
+      :skills="skills"
+      :can-schedule="canSchedule"
+      @schedule="openScheduleFromModal"
+    />
+
     <ScheduleInterviewModal
       v-model:open="scheduleModalOpen"
       :application-id="scheduleAppId ?? undefined"
@@ -324,6 +348,21 @@ function resetWeights() {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.candidate-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.candidate-link:hover {
+  text-decoration: underline;
 }
 
 .table-card {

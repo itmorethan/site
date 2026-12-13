@@ -62,7 +62,9 @@ const updateStatusMutation = useUpdateApplicationStatus(() => applicationId)
 const hireMutation = useHireCandidate(() => applicationId)
 
 const isFinalStatus = computed(() => application.value?.status === 'OFFER' || application.value?.status === 'REJECTED')
-const canDownloadResume = computed(() => ['CANDIDATE', 'ADMIN'].includes(person.value?.role ?? ''))
+const canDownloadResume = computed(() =>
+  ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''),
+)
 const canEditResumeAndForm = computed(
   () =>
     person.value?.role === 'ADMIN' ||

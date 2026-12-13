@@ -1,3 +1,8 @@
+<script lang="ts">
+let openModalCount = 0
+let previousBodyOverflow = ''
+</script>
+
 <script setup lang="ts">
 import { watch } from 'vue'
 
@@ -8,14 +13,31 @@ const { title = undefined, size = 'md' } = defineProps<{
   size?: 'sm' | 'md' | 'lg'
 }>()
 
-watch(open, (isOpen, _, onCleanup) => {
-  if (!isOpen) return
-  const onKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') open.value = false
-  }
-  window.addEventListener('keydown', onKeydown)
-  onCleanup(() => window.removeEventListener('keydown', onKeydown))
-})
+watch(
+  open,
+  (isOpen, _, onCleanup) => {
+    if (!isOpen) return
+    if (openModalCount === 0) {
+      previousBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+    }
+    openModalCount += 1
+
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') open.value = false
+    }
+    window.addEventListener('keydown', onKeydown)
+
+    onCleanup(() => {
+      window.removeEventListener('keydown', onKeydown)
+      openModalCount = Math.max(0, openModalCount - 1)
+      if (openModalCount === 0) {
+        document.body.style.overflow = previousBodyOverflow
+      }
+    })
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -110,6 +132,7 @@ watch(open, (isOpen, _, onCleanup) => {
 .ui-modal__body {
   padding: var(--space-l);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .ui-modal__footer {
