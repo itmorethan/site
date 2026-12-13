@@ -359,12 +359,12 @@ async function confirmDelete() {
         </template>
         <BaseSelect v-model="formRole" label="Роль" :options="formRoleOptions" required />
         <BaseSelect
-          v-if="roleNeedsCompany"
+          v-if="isAdmin && roleNeedsCompany"
           v-model="formCompanyId"
           label="Компания"
-          :placeholder="isAdmin ? 'Выберите компанию' : 'По умолчанию (ваша компания)'"
+          placeholder="Выберите компанию"
           :options="companyOptions"
-          :required="isAdmin"
+          required
         />
         <BaseSelect
           v-if="roleNeedsTeam"
