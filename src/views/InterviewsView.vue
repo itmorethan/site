@@ -62,6 +62,7 @@ const codeError = computed(() => {
   return err instanceof ApiError ? err.message : 'Не удалось загрузить код'
 })
 
+const canJoinRoom = computed(() => ['CANDIDATE', 'DEVELOPER', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const canSchedule = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const canViewFeedback = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 const canEditFeedback = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
@@ -111,7 +112,7 @@ function showCode(interviewId: string) {
       />
     </div>
 
-    <BaseCard class="manual-card" padding="sm">
+    <BaseCard v-if="canJoinRoom" class="manual-card" padding="sm">
       <form class="manual-form" @submit.prevent="manualId.trim() && openRoom(manualId.trim())">
         <BaseInput
           v-model="manualId"
@@ -169,11 +170,11 @@ function showCode(interviewId: string) {
             </td>
             <td>
               <div class="row actions">
-                <BaseButton v-if="isOpen(interview)" size="sm" variant="primary" @click="openRoom(interview.id)">
+                <BaseButton v-if="canJoinRoom && isOpen(interview)" size="sm" variant="primary" @click="openRoom(interview.id)">
                   В комнату
                 </BaseButton>
                 <BaseButton
-                  v-if="canViewFeedback"
+                  v-if="canViewFeedback && (interview.status !== 'SCHEDULED' || interview.endedAt || interview.feedback)"
                   size="sm"
                   variant="secondary"
                   @click="selectedFeedbackId = interview.id"

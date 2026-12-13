@@ -42,7 +42,11 @@ const errorMessage = computed(() => {
 const memberIds = computed(() => new Set(members.value.map((m) => m.id)))
 const availablePersons = computed<SelectOption[]>(() =>
   (candidatesQuery.data.value?.content ?? [])
-    .filter((p) => !memberIds.value.has(p.id))
+    .filter((p) => {
+      if (memberIds.value.has(p.id)) return false
+      if (p.role === 'CANDIDATE' || p.role === 'ADMIN') return false
+      return !(team.value && p.company?.id !== team.value.company.id);
+    })
     .map((p) => ({ value: p.id, label: `${p.name} (${roleDisplayLabel[p.role]})` })),
 )
 
@@ -134,14 +138,19 @@ async function removeMember(personId: string) {
               <td>
                 <div class="row actions">
                   <BaseButton
-                    v-if="canViewAnalytics"
+                    v-if="canViewAnalytics && (member.role === 'DEVELOPER' || member.role === 'TEAM_LEAD')"
                     size="sm"
                     variant="secondary"
                     :to="{ name: 'person-analytics', params: { personId: member.id } }"
                   >
                     Аналитика
                   </BaseButton>
-                  <BaseButton v-if="canManageMembers" size="sm" variant="danger" @click="removeMember(member.id)">
+                  <BaseButton
+                    v-if="canManageMembers && member.id !== team.teamlead.id"
+                    size="sm"
+                    variant="danger"
+                    @click="removeMember(member.id)"
+                  >
                     Исключить
                   </BaseButton>
                 </div>

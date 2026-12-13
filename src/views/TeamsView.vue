@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Team } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
@@ -24,6 +24,7 @@ const { person } = useSession()
 const { banners, show, dismiss } = useBanners()
 
 const canManage = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
+const isAdmin = computed(() => person.value?.role === 'ADMIN')
 
 const nameDraft = ref('')
 const nameSearch = ref('')
@@ -61,8 +62,11 @@ const companyOptions = computed<SelectOption[]>(() =>
   (companiesQuery.data.value?.content ?? []).map((c) => ({ value: c.id, label: c.name })),
 )
 
+const allTeamleads = computed(() => teamleadsQuery.data.value?.content ?? [])
 const teamleadOptions = computed<SelectOption[]>(() =>
-  (teamleadsQuery.data.value?.content ?? []).map((p) => ({ value: p.id, label: `${p.name} (${p.email})` })),
+  allTeamleads.value
+    .filter((p) => !formCompanyId.value || p.company?.id === formCompanyId.value)
+    .map((p) => ({ value: p.id, label: `${p.name} (${p.email})` })),
 )
 
 const modalOpen = ref(false)
@@ -71,6 +75,14 @@ const formName = ref('')
 const formCompanyId = ref('')
 const formTeamleadId = ref('')
 const teamToDelete = ref<Team | null>(null)
+
+watch(formCompanyId, (companyId) => {
+  if (!formTeamleadId.value || !companyId) return
+  const lead = allTeamleads.value.find((p) => p.id === formTeamleadId.value)
+  if (lead && lead.company?.id !== companyId) {
+    formTeamleadId.value = ''
+  }
+})
 
 const deleteModalOpen = computed({
   get: () => teamToDelete.value !== null,
@@ -191,10 +203,12 @@ async function confirmDelete() {
       <form id="team-form" class="stack" @submit.prevent="saveTeam">
         <BaseInput v-model="formName" label="Название команды" placeholder="Core Platform" required />
         <BaseSelect
+          v-if="isAdmin"
           v-model="formCompanyId"
           label="Компания"
-          placeholder="По умолчанию (ваша компания)"
+          placeholder="Выберите компанию"
           :options="companyOptions"
+          required
         />
         <BaseSelect
           v-model="formTeamleadId"

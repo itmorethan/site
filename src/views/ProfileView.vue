@@ -45,6 +45,8 @@ watch(
 const savingProfile = computed(() => updateProfileMutation.isPending.value)
 const savingPassword = computed(() => changePasswordMutation.isPending.value)
 const deleting = computed(() => deleteAccountMutation.isPending.value)
+const showGithubField = computed(() => ['DEVELOPER', 'TEAM_LEAD'].includes(person.value?.role ?? ''))
+const canDeleteAccount = computed(() => person.value?.role !== 'ADMIN')
 
 const nameError = computed(() => {
   const value = name.value.trim()
@@ -88,7 +90,7 @@ async function saveProfile() {
     await updateProfileMutation.mutateAsync({
       name: name.value.trim(),
       email: email.value.trim(),
-      githubUsername: githubUsername.value.trim() || null,
+      githubUsername: showGithubField.value ? githubUsername.value.trim() || null : person.value?.githubUsername ?? null,
     })
     show('success', 'Профиль обновлён')
   } catch (e) {
@@ -176,6 +178,7 @@ async function confirmDelete() {
             required
           />
           <BaseInput
+            v-if="showGithubField"
             v-model="githubUsername"
             label="Логин GitHub"
             placeholder="octocat"
@@ -223,7 +226,7 @@ async function confirmDelete() {
           </form>
         </BaseCard>
 
-        <BaseCard class="danger-card">
+        <BaseCard v-if="canDeleteAccount" class="danger-card">
           <h2>Удаление аккаунта</h2>
           <p class="secondary">
             Это действие необратимо: учётная запись будет удалена, а текущая сессия завершена.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Person, Role } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
@@ -76,12 +76,19 @@ const roleOptions: SelectOption[] = [
   { value: 'ADMIN', label: roleDisplayLabel.ADMIN },
 ]
 
+const formRoleOptions = computed<SelectOption[]>(() =>
+  isAdmin.value ? roleOptions : roleOptions.filter((r) => r.value !== 'ADMIN' && r.value !== 'CANDIDATE'),
+)
+
 const companyOptions = computed<SelectOption[]>(() =>
   (companiesQuery.data.value?.content ?? []).map((c) => ({ value: c.id, label: c.name })),
 )
 
+const allTeams = computed(() => teamsQuery.data.value?.content ?? [])
 const teamOptions = computed<SelectOption[]>(() =>
-  (teamsQuery.data.value?.content ?? []).map((t) => ({ value: t.id, label: `${t.name} (${t.company.name})` })),
+  allTeams.value
+    .filter((t) => !companyFilter.value || t.company.id === companyFilter.value)
+    .map((t) => ({ value: t.id, label: companyFilter.value ? t.name : `${t.name} (${t.company.name})` })),
 )
 
 const formModalOpen = ref(false)
@@ -91,6 +98,45 @@ const formEmail = ref('')
 const formRole = ref<Role>('DEVELOPER')
 const formCompanyId = ref('')
 const formTeamId = ref('')
+
+const roleNeedsCompany = computed(() => ['HR', 'MANAGER', 'TEAM_LEAD', 'DEVELOPER'].includes(formRole.value))
+const roleNeedsTeam = computed(() => ['TEAM_LEAD', 'DEVELOPER'].includes(formRole.value))
+
+const formTeamOptions = computed<SelectOption[]>(() =>
+  allTeams.value
+    .filter((t) => !formCompanyId.value || t.company.id === formCompanyId.value)
+    .map((t) => ({ value: t.id, label: t.name })),
+)
+
+watch(formRole, () => {
+  if (!roleNeedsCompany.value) {
+    formCompanyId.value = ''
+    formTeamId.value = ''
+  } else {
+    if (!formCompanyId.value && person.value?.company?.id) {
+      formCompanyId.value = person.value.company.id
+    }
+    if (!roleNeedsTeam.value) {
+      formTeamId.value = ''
+    }
+  }
+})
+
+watch(companyFilter, (companyId) => {
+  if (!teamFilter.value || !companyId) return
+  const team = allTeams.value.find((t) => t.id === teamFilter.value)
+  if (team && team.company.id !== companyId) {
+    teamFilter.value = ''
+  }
+})
+
+watch(formCompanyId, (companyId) => {
+  if (!formTeamId.value || !companyId) return
+  const team = allTeams.value.find((t) => t.id === formTeamId.value)
+  if (team && team.company.id !== companyId) {
+    formTeamId.value = ''
+  }
+})
 
 const personToDismiss = ref<Person | null>(null)
 const personToDelete = ref<Person | null>(null)
@@ -135,14 +181,17 @@ function openEdit(target: Person) {
 }
 
 async function savePerson() {
+  const companyId = roleNeedsCompany.value ? formCompanyId.value || null : null
+  const teamId = roleNeedsTeam.value ? formTeamId.value || null : null
+
   try {
     if (editingPerson.value) {
       await updateMutation.mutateAsync({
         personId: editingPerson.value.id,
         body: {
           role: formRole.value,
-          companyId: formCompanyId.value || null,
-          teamId: formTeamId.value || null,
+          companyId,
+          teamId,
         },
       })
       show('success', 'Данные сотрудника обновлены')
@@ -151,8 +200,8 @@ async function savePerson() {
         name: formName.value.trim(),
         email: formEmail.value.trim(),
         role: formRole.value,
-        companyId: formCompanyId.value || null,
-        teamId: formTeamId.value || null,
+        companyId,
+        teamId,
       })
       show('success', 'Сотрудник создан')
     }
@@ -254,7 +303,7 @@ async function confirmDelete() {
               <td>
                 <div class="row actions">
                   <BaseButton
-                    v-if="canViewAnalytics && item.role !== 'CANDIDATE'"
+                    v-if="canViewAnalytics && (item.role === 'DEVELOPER' || item.role === 'TEAM_LEAD')"
                     size="sm"
                     variant="secondary"
                     :to="{ name: 'person-analytics', params: { personId: item.id } }"
@@ -264,7 +313,7 @@ async function confirmDelete() {
                   <template v-if="canManage">
                     <BaseButton size="sm" variant="secondary" @click="openEdit(item)">Изменить</BaseButton>
                     <BaseButton
-                      v-if="item.role !== 'CANDIDATE'"
+                      v-if="item.role !== 'CANDIDATE' && item.role !== 'ADMIN' && item.id !== person?.id"
                       size="sm"
                       variant="danger"
                       @click="personToDismiss = item"
@@ -272,7 +321,12 @@ async function confirmDelete() {
                       Уволить
                     </BaseButton>
                   </template>
-                  <BaseButton v-if="isAdmin" size="sm" variant="danger" @click="personToDelete = item">
+                  <BaseButton
+                    v-if="isAdmin && item.id !== person?.id"
+                    size="sm"
+                    variant="danger"
+                    @click="personToDelete = item"
+                  >
                     Удалить
                   </BaseButton>
                 </div>
@@ -300,9 +354,23 @@ async function confirmDelete() {
           <BaseInput v-model="formName" label="Имя и фамилия" required />
           <BaseInput v-model="formEmail" label="Электронная почта" type="email" required />
         </template>
-        <BaseSelect v-model="formRole" label="Роль" :options="roleOptions" required />
-        <BaseSelect v-model="formCompanyId" label="Компания" placeholder="Не выбрана" :options="companyOptions" />
-        <BaseSelect v-model="formTeamId" label="Команда" placeholder="Не выбрана" :options="teamOptions" />
+        <BaseSelect v-model="formRole" label="Роль" :options="formRoleOptions" required />
+        <BaseSelect
+          v-if="roleNeedsCompany"
+          v-model="formCompanyId"
+          label="Компания"
+          :placeholder="isAdmin ? 'Выберите компанию' : 'По умолчанию (ваша компания)'"
+          :options="companyOptions"
+          :required="isAdmin"
+        />
+        <BaseSelect
+          v-if="roleNeedsTeam"
+          v-model="formTeamId"
+          label="Команда"
+          placeholder="Не выбрана"
+          :options="formTeamOptions"
+        />
+        <p v-if="!roleNeedsCompany" class="muted">Для этой роли привязка к компании и команде не требуется.</p>
       </form>
       <template #footer>
         <BaseButton variant="secondary" :disabled="saving" @click="formModalOpen = false">Отмена</BaseButton>

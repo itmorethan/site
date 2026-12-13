@@ -56,11 +56,19 @@ const updatingStatus = computed(() => statusMutation.isPending.value)
 const attachingContest = computed(() => attachContestMutation.isPending.value)
 
 const isTeamLead = computed(() => person.value?.role === 'TEAM_LEAD')
-const canChangeStatus = computed(() => ['TEAM_LEAD', 'HR'].includes(person.value?.role ?? ''))
+const isOwnTeamVacancy = computed(
+  () => isTeamLead.value && Boolean(vacancy.value && person.value?.team?.id === vacancy.value.team.id),
+)
+const canManageContests = computed(
+  () => isOwnTeamVacancy.value && (vacancy.value?.status === 'DRAFT' || vacancy.value?.status === 'OPEN'),
+)
+const canChangeStatus = computed(
+  () => person.value?.role === 'HR' || isOwnTeamVacancy.value,
+)
 const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 const canViewLeaderboard = computed(() => ['TEAM_LEAD', 'HR', 'ADMIN'].includes(person.value?.role ?? ''))
 
-const allContestsQuery = useContests({ size: 100 }, isTeamLead)
+const allContestsQuery = useContests({ size: 100 }, canManageContests)
 const attachedContestIds = computed(() => new Set(contests.value.map((c) => c.id)))
 const availableContestOptions = computed<SelectOption[]>(() =>
   (allContestsQuery.data.value?.content ?? [])
@@ -199,7 +207,7 @@ async function detachContest(contestId: string) {
             Лидерборд
           </BaseButton>
 
-          <template v-if="isTeamLead">
+          <template v-if="isOwnTeamVacancy">
             <BaseButton variant="secondary" :to="{ name: 'vacancy-edit', params: { vacancyId: vacancy.id } }">
               Редактировать
             </BaseButton>
@@ -233,10 +241,10 @@ async function detachContest(contestId: string) {
         </template>
       </BaseCard>
 
-      <BaseCard v-if="contests.length || isTeamLead" class="stack">
+      <BaseCard v-if="contests.length || canManageContests" class="stack">
         <h2>Тестовые контесты</h2>
 
-        <form v-if="isTeamLead" class="row" @submit.prevent="attachContest">
+        <form v-if="canManageContests" class="row" @submit.prevent="attachContest">
           <BaseSelect
             v-model="selectedContestId"
             class="attach-contest-select"
@@ -268,7 +276,7 @@ async function detachContest(contestId: string) {
               >
                 Открыть
               </BaseButton>
-              <BaseButton v-if="isTeamLead" size="sm" variant="danger" @click="detachContest(contest.id)">
+              <BaseButton v-if="canManageContests" size="sm" variant="danger" @click="detachContest(contest.id)">
                 Отвязать
               </BaseButton>
             </div>

@@ -61,11 +61,19 @@ const updateFormMutation = useUpdateForm(() => applicationId)
 const updateStatusMutation = useUpdateApplicationStatus(() => applicationId)
 const hireMutation = useHireCandidate(() => applicationId)
 
-const canManageResumeAndForm = computed(() => ['CANDIDATE', 'ADMIN'].includes(person.value?.role ?? ''))
+const isFinalStatus = computed(() => application.value?.status === 'OFFER' || application.value?.status === 'REJECTED')
+const canDownloadResume = computed(() => ['CANDIDATE', 'ADMIN'].includes(person.value?.role ?? ''))
+const canEditResumeAndForm = computed(
+  () =>
+    person.value?.role === 'ADMIN' ||
+    (person.value?.role === 'CANDIDATE' && !isFinalStatus.value),
+)
 const canViewScoring = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const canChangeStatus = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const canHire = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
-const canScheduleInterview = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const canScheduleInterview = computed(
+  () => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? '') && !isFinalStatus.value,
+)
 
 const updatingResume = computed(() => updateResumeMutation.isPending.value)
 const updatingForm = computed(() => updateFormMutation.isPending.value)
@@ -308,9 +316,11 @@ async function confirmHire() {
       <BaseCard>
         <div class="section-header">
           <h2>Резюме</h2>
-          <div v-if="canManageResumeAndForm" class="row">
-            <BaseButton size="sm" variant="secondary" :loading="downloading" @click="onDownloadResume">Скачать</BaseButton>
-            <label class="replace-btn">
+          <div v-if="canDownloadResume || canEditResumeAndForm" class="row">
+            <BaseButton v-if="canDownloadResume" size="sm" variant="secondary" :loading="downloading" @click="onDownloadResume">
+              Скачать
+            </BaseButton>
+            <label v-if="canEditResumeAndForm" class="replace-btn">
               <input type="file" accept=".pdf,.png,.jpg,.jpeg,.docx" hidden @change="onReplaceResume" />
               <span class="btn-like">{{ updatingResume ? 'Загрузка…' : 'Заменить файл' }}</span>
             </label>
@@ -322,7 +332,7 @@ async function confirmHire() {
       <BaseCard>
         <div class="section-header">
           <h2>Анкета кандидата</h2>
-          <BaseButton v-if="canManageResumeAndForm && !editingForm" size="sm" variant="secondary" @click="startEditForm">
+          <BaseButton v-if="canEditResumeAndForm && !editingForm" size="sm" variant="secondary" @click="startEditForm">
             Редактировать
           </BaseButton>
         </div>
