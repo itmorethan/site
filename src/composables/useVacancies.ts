@@ -9,6 +9,7 @@ export const vacancyKeys = {
   list: (filter: api.VacancyFilter) => ['vacancies', 'list', filter] as const,
   detail: (id: string) => ['vacancies', id] as const,
   contests: (id: string) => ['vacancies', id, 'contests'] as const,
+  leaderboard: (id: string, filter: api.LeaderboardFilter) => ['vacancies', id, 'leaderboard', filter] as const,
 }
 
 export function useVacancies(filter: MaybeRefOrGetter<api.VacancyFilter>) {
@@ -35,6 +36,19 @@ export function useVacancyContests(vacancyId: MaybeRefOrGetter<string>) {
     queryFn: ({ signal }) => api.getVacancyContests(toValue(vacancyId), signal),
     enabled: computed(() => Boolean(toValue(vacancyId))),
     staleTime: 60_000,
+  })
+}
+
+export function useVacancyLeaderboard(
+  vacancyId: MaybeRefOrGetter<string>,
+  filter: MaybeRefOrGetter<api.LeaderboardFilter>,
+) {
+  return useQuery({
+    queryKey: computed(() => vacancyKeys.leaderboard(toValue(vacancyId), toValue(filter))),
+    queryFn: ({ signal }) => api.getVacancyLeaderboard(toValue(vacancyId), toValue(filter), signal),
+    enabled: computed(() => Boolean(toValue(vacancyId))),
+    placeholderData: keepPreviousData,
+    staleTime: 15_000,
   })
 }
 

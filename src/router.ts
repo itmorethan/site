@@ -59,6 +59,13 @@ export const router = createRouter({
       meta: { roles: ['TEAM_LEAD'] },
     },
     {
+      path: '/vacancies/:vacancyId/leaderboard',
+      name: 'vacancy-leaderboard',
+      component: () => import('@/views/VacancyLeaderboardView.vue'),
+      props: true,
+      meta: { roles: ['TEAM_LEAD', 'HR', 'ADMIN'] },
+    },
+    {
       path: '/vacancies/:vacancyId/apply',
       name: 'vacancy-apply',
       component: () => import('@/views/VacancyApplyView.vue'),

@@ -163,6 +163,16 @@ export interface ApplicationReview extends ScoreMetrics {
   hr: PersonSummary
 }
 
+export interface LeaderboardEntry {
+  applicationId: string
+  candidate: PersonSummary
+  resumeId: string
+  formId: string
+  status: ApplicationStatus
+  score: number
+  scoreMetrics: ScoreMetrics | null
+}
+
 export interface Task {
   id: string
   name: string

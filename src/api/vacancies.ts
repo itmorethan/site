@@ -1,5 +1,14 @@
 import { request } from './http'
-import type { Contest, Page, SortDirection, Vacancy, VacancyListItem, VacancyStatus } from './types'
+import type {
+  ApplicationStatus,
+  Contest,
+  LeaderboardEntry,
+  Page,
+  SortDirection,
+  Vacancy,
+  VacancyListItem,
+  VacancyStatus,
+} from './types'
 
 export interface VacancyFilter {
   page?: number
@@ -44,6 +53,25 @@ export const deleteVacancy = (vacancyId: string) => request<void>(base(vacancyId
 
 export const updateVacancyStatus = (vacancyId: string, status: VacancyStatus) =>
   request<VacancyStatusResult>(`${base(vacancyId)}/status`, { method: 'PUT', body: { status } })
+
+export interface LeaderboardFilter {
+  page?: number
+  size?: number
+  motivationWeight?: number
+  softSkillsWeight?: number
+  petProjectsWeight?: number
+  jobExpWeight?: number
+  hardSkillsWeight?: number
+  workFormatWeight?: number
+  contestScoreWeight?: number
+  aiScoreWeight?: number
+  minScore?: number | null
+  status?: ApplicationStatus | ''
+  skillIds?: string[]
+}
+
+export const getVacancyLeaderboard = (vacancyId: string, filter?: LeaderboardFilter, signal?: AbortSignal) =>
+  request<Page<LeaderboardEntry>>(`${base(vacancyId)}/leaderboard`, { query: { ...filter }, signal })
 
 export const getVacancyContests = (vacancyId: string, signal?: AbortSignal) =>
   request<Contest[]>(`${base(vacancyId)}/contests`, { signal })
