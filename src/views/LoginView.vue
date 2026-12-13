@@ -4,8 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { BaseButton, BaseCard, BaseInput } from '@/components/ui'
 import { useSession } from '@/composables/useSession'
+import { homeRoute } from '@/navigation'
 
-const { login } = useSession()
+const { person, login } = useSession()
 const route = useRoute()
 const router = useRouter()
 
@@ -25,7 +26,7 @@ async function submit() {
   error.value = null
   try {
     await login(email.value.trim(), password.value)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/interviews'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : homeRoute(person.value?.role)
     await router.replace(redirect)
   } catch (e) {
     error.value = e instanceof ApiError && e.status === 401 ? 'Неверная почта или пароль' : 'Не удалось войти'

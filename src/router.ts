@@ -1,12 +1,36 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { Role } from '@/api/types'
 import { useSession } from '@/composables/useSession'
+import { homeRoute } from '@/navigation'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    public?: boolean
+    guestOnly?: boolean
+    bare?: boolean
+    roles?: Role[]
+  }
+}
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/interviews' },
-    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
-    { path: '/interviews', name: 'interviews', component: () => import('@/views/InterviewsView.vue') },
+    {
+      path: '/',
+      name: 'home',
+      redirect: () => homeRoute(useSession().person.value?.role),
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { public: true, guestOnly: true },
+    },
+    {
+      path: '/interviews',
+      name: 'interviews',
+      component: () => import('@/views/InterviewsView.vue'),
+    },
     {
       path: '/interviews/:interviewId',
       name: 'room',
@@ -20,12 +44,38 @@ export const router = createRouter({
       props: true,
       meta: { public: true, bare: true },
     },
+    {
+      path: '/forbidden',
+      name: 'forbidden',
+      component: () => import('@/views/ForbiddenView.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/views/NotFoundView.vue'),
+      meta: { public: true },
+    },
   ],
 })
 
 router.beforeEach(async (to) => {
-  if (to.meta.public) return true
+  if (to.meta.bare) return true
+
   const { person, load } = useSession()
   await load()
-  return person.value ? true : { name: 'login', query: { redirect: to.fullPath } }
+
+  if (to.meta.guestOnly && person.value) {
+    return homeRoute(person.value.role)
+  }
+
+  if (!to.meta.public && !person.value) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.meta.roles && person.value && !to.meta.roles.includes(person.value.role)) {
+    return { name: 'forbidden' }
+  }
+
+  return true
 })
