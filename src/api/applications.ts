@@ -1,5 +1,13 @@
 import { request } from './http'
-import type { Application, ApplicationFormPayload, ApplicationStatus, Page, SortDirection } from './types'
+import type {
+  Application,
+  ApplicationFormPayload,
+  ApplicationReview,
+  ApplicationStatus,
+  Page,
+  ScoreMetrics,
+  SortDirection,
+} from './types'
 
 export interface ApplicationFilter {
   page?: number
@@ -30,3 +38,23 @@ export const getApplication = (applicationId: string, signal?: AbortSignal) =>
 
 export const createApplication = (body: ApplicationCreatePayload) =>
   request<Application>('/api/applications', { method: 'POST', body })
+
+export const takeNextApplication = () => request<Application | undefined>('/api/applications/next')
+
+export const getApplicationScore = (applicationId: string, signal?: AbortSignal) =>
+  request<ScoreMetrics>(`${base(applicationId)}/score`, { signal })
+
+export const getApplicationReviews = (applicationId: string, signal?: AbortSignal) =>
+  request<ApplicationReview[]>(`${base(applicationId)}/responses`, { signal })
+
+export const createApplicationReview = (applicationId: string, body: ScoreMetrics) =>
+  request<ApplicationReview>(`${base(applicationId)}/responses`, { method: 'POST', body })
+
+export const updateApplicationReview = (applicationId: string, responseId: string, body: ScoreMetrics) =>
+  request<ApplicationReview>(`${base(applicationId)}/responses/${encodeURIComponent(responseId)}`, {
+    method: 'PUT',
+    body,
+  })
+
+export const deleteApplicationReview = (applicationId: string, responseId: string) =>
+  request<void>(`${base(applicationId)}/responses/${encodeURIComponent(responseId)}`, { method: 'DELETE' })

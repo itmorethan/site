@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import { downloadResume } from '@/api/resumes'
 import type { ApplicationStatus, WorkFormat } from '@/api/types'
+import ApplicationScoringCard from '@/components/ApplicationScoringCard.vue'
 import BannerList from '@/components/BannerList.vue'
 import {
   BaseButton,
@@ -51,6 +52,7 @@ const updateResumeMutation = useUpdateResume(() => applicationId)
 const updateFormMutation = useUpdateForm(() => applicationId)
 
 const canManageResumeAndForm = computed(() => ['CANDIDATE', 'ADMIN'].includes(person.value?.role ?? ''))
+const canViewScoring = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const updatingResume = computed(() => updateResumeMutation.isPending.value)
 const updatingForm = computed(() => updateFormMutation.isPending.value)
 const downloading = ref(false)
@@ -302,6 +304,12 @@ async function onDownloadResume() {
           </div>
         </dl>
       </BaseCard>
+
+      <ApplicationScoringCard
+        v-if="canViewScoring"
+        :application-id="application.id"
+        @notify="(kind, msg) => show(kind, msg)"
+      />
 
       <BaseCard v-if="application.contestResults.length" padding="none" class="table-card">
         <div class="table-card__header">

@@ -66,6 +66,12 @@ export const router = createRouter({
       meta: { roles: ['CANDIDATE'] },
     },
     {
+      path: '/screening',
+      name: 'screening',
+      component: () => import('@/views/ScreeningView.vue'),
+      meta: { roles: ['HR'] },
+    },
+    {
       path: '/applications',
       name: 'applications',
       component: () => import('@/views/ApplicationsView.vue'),

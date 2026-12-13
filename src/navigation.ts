@@ -24,6 +24,11 @@ export const navItems: NavItem[] = [
     public: true,
   },
   {
+    label: 'Скрининг',
+    to: { name: 'screening' },
+    roles: ['HR'],
+  },
+  {
     label: 'Отклики',
     to: { name: 'applications' },
     roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'],
@@ -55,5 +60,6 @@ export function visibleNavItems(role: Role | null | undefined): NavItem[] {
 
 export function homeRoute(role: Role | null | undefined): RouteLocationRaw {
   if (!role || role === 'CANDIDATE' || role === 'TEAM_LEAD') return { name: 'vacancies' }
+  if (role === 'HR') return { name: 'screening' }
   return { name: 'interviews' }
 }

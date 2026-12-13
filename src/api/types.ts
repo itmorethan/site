@@ -148,6 +148,21 @@ export interface Application {
   contestResults: ApplicationContestResult[]
 }
 
+export interface ScoreMetrics {
+  motivation: number
+  softSkills: number
+  petProjects: number
+  jobExp: number
+  hardSkills: number
+  workFormat: number
+}
+
+export interface ApplicationReview extends ScoreMetrics {
+  id: string
+  applicationId: string
+  hr: PersonSummary
+}
+
 export interface Task {
   id: string
   name: string
