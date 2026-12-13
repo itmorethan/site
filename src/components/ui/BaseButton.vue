@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
@@ -24,23 +23,24 @@ const {
   to?: RouteLocationRaw
   href?: string
 }>()
-
-const classes = computed(() => [
-  'ui-btn',
-  `ui-btn--${variant}`,
-  `ui-btn--${size}`,
-  { 'ui-btn--block': block, 'ui-btn--loading': loading },
-])
 </script>
 
 <template>
-  <RouterLink v-if="to" :to="to" :class="classes">
+  <RouterLink v-if="to" :to="to" class="ui-btn" :data-variant="variant" :data-size="size" :data-block="block || undefined">
     <slot />
   </RouterLink>
-  <a v-else-if="href" :href="href" :class="classes">
+  <a v-else-if="href" :href="href" class="ui-btn" :data-variant="variant" :data-size="size" :data-block="block || undefined">
     <slot />
   </a>
-  <button v-else :type="type" :class="classes" :disabled="disabled || loading">
+  <button
+    v-else
+    :type="type"
+    class="ui-btn"
+    :data-variant="variant"
+    :data-size="size"
+    :data-block="block || undefined"
+    :disabled="disabled || loading"
+  >
     <span v-if="loading" class="ui-btn__spinner" aria-hidden="true" />
     <slot />
   </button>
@@ -71,61 +71,61 @@ const classes = computed(() => [
   cursor: not-allowed;
 }
 
-.ui-btn--md {
+.ui-btn[data-size='md'] {
   min-height: 40px;
   padding: 0 var(--space-m);
   font-size: var(--font-size-m);
 }
 
-.ui-btn--sm {
+.ui-btn[data-size='sm'] {
   min-height: 32px;
   padding: 0 12px;
   font-size: var(--font-size-s);
   border-radius: var(--radius-s);
 }
 
-.ui-btn--block {
+.ui-btn[data-block='true'] {
   width: 100%;
 }
 
-.ui-btn--primary {
+.ui-btn[data-variant='primary'] {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: var(--color-on-primary);
 }
 
-.ui-btn--primary:hover:not(:disabled) {
+.ui-btn[data-variant='primary']:hover:not(:disabled) {
   background: var(--color-primary-hover);
   border-color: var(--color-primary-hover);
 }
 
-.ui-btn--secondary {
+.ui-btn[data-variant='secondary'] {
   background: var(--color-surface);
   border-color: var(--color-border-strong);
   color: var(--color-text);
 }
 
-.ui-btn--secondary:hover:not(:disabled) {
+.ui-btn[data-variant='secondary']:hover:not(:disabled) {
   background: var(--color-surface-subtle);
 }
 
-.ui-btn--ghost {
+.ui-btn[data-variant='ghost'] {
   background: transparent;
   border-color: transparent;
   color: var(--color-primary);
 }
 
-.ui-btn--ghost:hover:not(:disabled) {
+.ui-btn[data-variant='ghost']:hover:not(:disabled) {
   background: var(--color-primary-soft);
 }
 
-.ui-btn--danger {
+.ui-btn[data-variant='danger'] {
   background: var(--color-surface);
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
-.ui-btn--danger:hover:not(:disabled) {
+.ui-btn[data-variant='danger']:hover:not(:disabled) {
   background: var(--color-danger-soft);
 }
 

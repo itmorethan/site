@@ -10,7 +10,7 @@ const icons: Record<Banner['kind'], string> = { info: 'ℹ', warning: '⚠', dan
 
 <template>
   <div v-if="banners.length" class="banners">
-    <div v-for="banner in banners" :key="banner.id" class="banner" :class="`banner--${banner.kind}`" role="status">
+    <div v-for="banner in banners" :key="banner.id" class="banner" :data-kind="banner.kind" role="status">
       <span class="banner__icon" aria-hidden="true">{{ icons[banner.kind] }}</span>
       <span class="banner__text">{{ banner.text }}</span>
       <BaseButton v-if="banner.action" size="sm" variant="secondary" @click="banner.action.run">
@@ -66,25 +66,25 @@ const icons: Record<Banner['kind'], string> = { info: 'ℹ', warning: '⚠', dan
   color: var(--color-text);
 }
 
-.banner--info {
+.banner[data-kind='info'] {
   background: var(--color-primary-soft);
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
 
-.banner--warning {
+.banner[data-kind='warning'] {
   background: var(--color-warning-soft);
   border-color: var(--color-warning);
   color: var(--color-warning);
 }
 
-.banner--danger {
+.banner[data-kind='danger'] {
   background: var(--color-danger-soft);
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
-.banner--success {
+.banner[data-kind='success'] {
   background: var(--color-success-soft);
   border-color: var(--color-success);
   color: var(--color-success);

@@ -97,12 +97,14 @@ onBeforeUnmount(() => {
   background: var(--color-surface);
 }
 
+/* noinspection CssUnusedSymbol */
 .code-editor-field :deep(.cm-editor) {
   height: 100%;
   font-size: 14px;
 }
 
+/* noinspection CssUnusedSymbol */
 .code-editor-field :deep(.cm-scroller) {
-  font-family: var(--font-mono);
+  font-family: var(--font-mono), monospace;
 }
 </style>

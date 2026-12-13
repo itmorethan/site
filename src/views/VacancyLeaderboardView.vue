@@ -24,6 +24,8 @@ import { applicationStatusLabel, applicationStatusTone } from '@/utils/format'
 
 const { vacancyId } = defineProps<{ vacancyId: string }>()
 
+const backTo = computed(() => ({ name: 'vacancy-detail', params: { vacancyId } }))
+
 const { person } = useSession()
 const { banners, show, dismiss } = useBanners()
 const canSchedule = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
@@ -119,7 +121,7 @@ function resetWeights() {
 <template>
   <div class="page page-wide">
     <div class="back-link">
-      <RouterLink :to="{ name: 'vacancy-detail', params: { vacancyId } }">← Вернуться к вакансии</RouterLink>
+      <RouterLink :to="backTo">← Вернуться к вакансии</RouterLink>
     </div>
 
     <div class="page-header">
@@ -141,10 +143,10 @@ function resetWeights() {
 
         <div class="stack-sm">
           <label v-for="field in WEIGHT_FIELDS" :key="field.key" class="weight-row">
-            <div class="weight-row__top">
+            <span class="weight-row__top">
               <span>{{ field.label }}</span>
               <strong>{{ weights[field.key].toFixed(1) }}</strong>
-            </div>
+            </span>
             <input
               v-model.number="weights[field.key]"
               type="range"

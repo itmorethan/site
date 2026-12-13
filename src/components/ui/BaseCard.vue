@@ -11,7 +11,7 @@ const {
 </script>
 
 <template>
-  <component :is="tag" class="ui-card" :class="[`ui-card--pad-${padding}`, { 'ui-card--interactive': interactive }]">
+  <component :is="tag" class="ui-card" :data-padding="padding" :data-interactive="interactive || undefined">
     <slot />
   </component>
 </template>
@@ -25,23 +25,23 @@ const {
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
-.ui-card--pad-none {
+.ui-card[data-padding='none'] {
   padding: 0;
 }
 
-.ui-card--pad-sm {
+.ui-card[data-padding='sm'] {
   padding: var(--space-m);
 }
 
-.ui-card--pad-md {
+.ui-card[data-padding='md'] {
   padding: var(--space-l);
 }
 
-.ui-card--pad-lg {
+.ui-card[data-padding='lg'] {
   padding: var(--space-xl);
 }
 
-.ui-card--interactive:hover {
+.ui-card[data-interactive='true']:hover {
   border-color: var(--color-border-strong);
   box-shadow: var(--shadow-card-hover);
 }

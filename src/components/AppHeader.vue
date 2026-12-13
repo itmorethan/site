@@ -146,6 +146,7 @@ async function signOut() {
   text-decoration: none;
 }
 
+/* noinspection CssUnusedSymbol */
 .nav__link.router-link-active {
   color: var(--color-header-text);
   background: var(--color-header-surface);
@@ -162,6 +163,7 @@ async function signOut() {
   transition: background-color 0.15s ease;
 }
 
+/* noinspection CssUnusedSymbol */
 .user-info:hover,
 .user-info.router-link-active {
   background: var(--color-header-surface);

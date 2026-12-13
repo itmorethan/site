@@ -13,7 +13,7 @@ const {
 </script>
 
 <template>
-  <span class="ui-badge" :class="`ui-badge--${tone}`">
+  <span class="ui-badge" :data-tone="tone">
     <span v-if="dot" class="ui-badge__dot" aria-hidden="true" />
     <slot>{{ label }}</slot>
   </span>
@@ -39,32 +39,32 @@ const {
   background: currentColor;
 }
 
-.ui-badge--neutral {
+.ui-badge[data-tone='neutral'] {
   background: var(--color-surface-subtle);
   color: var(--color-text-secondary);
 }
 
-.ui-badge--info {
+.ui-badge[data-tone='info'] {
   background: var(--color-primary-soft);
   color: var(--color-primary);
 }
 
-.ui-badge--success {
+.ui-badge[data-tone='success'] {
   background: var(--color-success-soft);
   color: var(--color-success);
 }
 
-.ui-badge--warning {
+.ui-badge[data-tone='warning'] {
   background: var(--color-warning-soft);
   color: var(--color-warning);
 }
 
-.ui-badge--danger {
+.ui-badge[data-tone='danger'] {
   background: var(--color-danger-soft);
   color: var(--color-danger);
 }
 
-.ui-badge--accent {
+.ui-badge[data-tone='accent'] {
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }

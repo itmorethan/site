@@ -10,6 +10,7 @@ const { vacancyId = undefined } = defineProps<{ vacancyId?: string }>()
 
 const router = useRouter()
 const isEdit = computed(() => Boolean(vacancyId))
+const backTo = computed(() => (vacancyId ? { name: 'vacancy-detail', params: { vacancyId } } : { name: 'vacancies' }))
 
 const vacancyQuery = useVacancy(() => vacancyId ?? '')
 const skillsQuery = useSkills()
@@ -104,7 +105,7 @@ async function submit() {
 <template>
   <div class="page">
     <div class="back-link">
-      <RouterLink :to="isEdit ? { name: 'vacancy-detail', params: { vacancyId } } : { name: 'vacancies' }">
+      <RouterLink :to="backTo">
         ← {{ isEdit ? 'К вакансии' : 'К каталогу вакансий' }}
       </RouterLink>
     </div>
@@ -170,12 +171,7 @@ async function submit() {
           <BaseButton variant="primary" type="submit" :loading="saving">
             {{ isEdit ? 'Сохранить изменения' : 'Создать вакансию' }}
           </BaseButton>
-          <BaseButton
-            variant="secondary"
-            :to="isEdit ? { name: 'vacancy-detail', params: { vacancyId } } : { name: 'vacancies' }"
-          >
-            Отмена
-          </BaseButton>
+          <BaseButton variant="secondary" :to="backTo">Отмена</BaseButton>
         </div>
       </form>
     </BaseCard>

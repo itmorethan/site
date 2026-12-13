@@ -21,7 +21,7 @@ watch(open, (isOpen, _, onCleanup) => {
 <template>
   <Teleport to="body">
     <div v-if="open" class="ui-modal-backdrop" role="dialog" aria-modal="true" @click.self="open = false">
-      <div class="ui-modal" :class="`ui-modal--${size}`">
+      <div class="ui-modal" :data-size="size">
         <header v-if="title || $slots.header" class="ui-modal__header">
           <slot name="header">
             <h2 class="ui-modal__title">{{ title }}</h2>
@@ -65,15 +65,15 @@ watch(open, (isOpen, _, onCleanup) => {
   overflow: hidden;
 }
 
-.ui-modal--sm {
+.ui-modal[data-size='sm'] {
   max-width: 440px;
 }
 
-.ui-modal--md {
+.ui-modal[data-size='md'] {
   max-width: 640px;
 }
 
-.ui-modal--lg {
+.ui-modal[data-size='lg'] {
   max-width: 900px;
 }
 

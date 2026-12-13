@@ -455,13 +455,15 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
   height: 70vh;
 }
 
+/* noinspection CssUnusedSymbol */
 .editor :deep(.cm-editor) {
   height: 100%;
   font-size: 14px;
 }
 
+/* noinspection CssUnusedSymbol */
 .editor :deep(.cm-scroller) {
-  font-family: var(--font-mono);
+  font-family: var(--font-mono), monospace;
 }
 
 .side {

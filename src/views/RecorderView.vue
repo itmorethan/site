@@ -72,13 +72,15 @@ onMounted(async () => {
   border-radius: var(--radius-m);
 }
 
+/* noinspection CssUnusedSymbol */
 .editor :deep(.cm-editor) {
   height: 100%;
   font-size: 15px;
 }
 
+/* noinspection CssUnusedSymbol */
 .editor :deep(.cm-scroller) {
-  font-family: var(--font-mono);
+  font-family: var(--font-mono), monospace;
 }
 
 .videos {

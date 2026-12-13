@@ -59,10 +59,10 @@ function onSubmit() {
   <form class="stack" @submit.prevent="onSubmit">
     <div class="metrics-grid">
       <label v-for="field in METRIC_FIELDS" :key="field.key" class="metric-field">
-        <div class="metric-field__top">
+        <span class="metric-field__top">
           <span>{{ field.label }}</span>
           <strong class="metric-field__value">{{ form[field.key] }} / 100</strong>
-        </div>
+        </span>
         <input v-model.number="form[field.key]" type="range" min="0" max="100" step="1" class="metric-range" />
       </label>
     </div>
