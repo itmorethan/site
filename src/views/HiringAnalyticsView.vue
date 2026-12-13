@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { ApplicationStatus } from '@/api/types'
-import { BaseCard, BaseInput, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/components/ui'
+import { BaseCard, BaseDateInput, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/components/ui'
 import { useHiringStatistics } from '@/composables/useAnalytics'
 import { useTeams } from '@/composables/useTeams'
 import { applicationStatusLabel, applicationStatusTone } from '@/utils/format'
@@ -62,8 +62,8 @@ const statusBreakdown = computed(() => {
 
     <BaseCard padding="sm" class="filters-card">
       <div class="filters-grid">
-        <BaseInput v-model="from" label="Дата с" type="date" />
-        <BaseInput v-model="to" label="Дата по" type="date" />
+        <BaseDateInput v-model="from" label="Дата с" />
+        <BaseDateInput v-model="to" label="Дата по" />
         <BaseSelect v-model="teamId" label="Команда" placeholder="Все команды" :options="teamOptions" />
       </div>
     </BaseCard>

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Interview } from '@/api/types'
-import { BaseButton, BaseInput, BaseModal } from '@/components/ui'
+import { BaseButton, BaseDateInput, BaseInput, BaseModal } from '@/components/ui'
 import { useScheduleInterview } from '@/composables/useInterviews'
 
 const open = defineModel<boolean>('open', { default: false })
@@ -78,8 +78,8 @@ async function submit() {
         required
       />
 
-      <BaseInput v-model="startLocal" label="Начало интервью" type="datetime-local" required />
-      <BaseInput v-model="endLocal" label="Окончание интервью" type="datetime-local" required />
+      <BaseDateInput v-model="startLocal" label="Начало интервью" mode="datetime" required />
+      <BaseDateInput v-model="endLocal" label="Окончание интервью" mode="datetime" required />
 
       <p v-if="error" class="field-error">{{ error }}</p>
     </form>

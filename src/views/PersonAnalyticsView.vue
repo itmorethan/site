@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Granularity } from '@/api/types'
-import { BaseCard, BaseInput, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/components/ui'
+import { BaseCard, BaseDateInput, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/components/ui'
 import { usePersonStatistics } from '@/composables/useAnalytics'
 import { useSession } from '@/composables/useSession'
 import { roleDisplayLabel } from '@/navigation'
@@ -72,8 +72,8 @@ const maxActivity = computed(() => {
 
     <BaseCard padding="sm" class="filters-card">
       <div class="filters-grid">
-        <BaseInput v-model="from" label="Дата с" type="date" />
-        <BaseInput v-model="to" label="Дата по" type="date" />
+        <BaseDateInput v-model="from" label="Дата с" />
+        <BaseDateInput v-model="to" label="Дата по" />
         <BaseSelect v-model="granularity" label="Гранулярность" :options="granularityOptions" />
       </div>
     </BaseCard>
