@@ -48,6 +48,16 @@ export const navItems: NavItem[] = [
     to: { name: 'interviews' },
     roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'],
   },
+  {
+    label: 'Команды',
+    to: { name: 'teams' },
+    roles: ['HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'],
+  },
+  {
+    label: 'Сотрудники',
+    to: { name: 'persons' },
+    roles: ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'],
+  },
 ]
 
 export function visibleNavItems(role: Role | null | undefined): NavItem[] {

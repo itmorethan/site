@@ -137,6 +137,25 @@ export const router = createRouter({
       meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
     },
     {
+      path: '/teams',
+      name: 'teams',
+      component: () => import('@/views/TeamsView.vue'),
+      meta: { roles: ['HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'] },
+    },
+    {
+      path: '/teams/:teamId',
+      name: 'team-detail',
+      component: () => import('@/views/TeamDetailView.vue'),
+      props: true,
+      meta: { roles: ['HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'] },
+    },
+    {
+      path: '/persons',
+      name: 'persons',
+      component: () => import('@/views/PersonsView.vue'),
+      meta: { roles: ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('@/views/ProfileView.vue'),
