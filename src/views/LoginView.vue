@@ -70,6 +70,11 @@ async function submit() {
         <BaseButton variant="primary" type="submit" :loading="loading" block>Войти</BaseButton>
       </form>
 
+      <p class="muted login__footer">
+        Нет аккаунта?
+        <RouterLink :to="{ name: 'register' }">Зарегистрироваться</RouterLink>
+      </p>
+
       <p class="muted login__demo">Демо: lead@demo.local, candidate@demo.local, dev@demo.local, hr@demo.local — пароль «password».</p>
     </BaseCard>
   </div>
@@ -106,7 +111,12 @@ async function submit() {
   letter-spacing: -0.04em;
 }
 
-.login__demo {
+.login__footer {
   margin: var(--space-m) 0 0;
+  text-align: center;
+}
+
+.login__demo {
+  margin: var(--space-s) 0 0;
 }
 </style>

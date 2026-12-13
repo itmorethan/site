@@ -53,7 +53,10 @@ async function signOut() {
           <button class="header-btn" type="button" @click="signOut">Выйти</button>
         </template>
 
-        <RouterLink v-else class="header-btn header-btn--primary" :to="{ name: 'login' }">Войти</RouterLink>
+        <template v-else>
+          <RouterLink class="header-btn" :to="{ name: 'register' }">Регистрация</RouterLink>
+          <RouterLink class="header-btn header-btn--primary" :to="{ name: 'login' }">Войти</RouterLink>
+        </template>
       </div>
     </div>
   </header>

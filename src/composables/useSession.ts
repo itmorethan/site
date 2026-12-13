@@ -20,6 +20,11 @@ export function useSession() {
     return loaded
   }
 
+  async function register(name: string, email: string, password: string): Promise<void> {
+    await auth.register(name, email, password)
+    await login(email, password)
+  }
+
   async function login(email: string, password: string): Promise<void> {
     const me = await auth.login(email, password)
     queryClient.clear()
@@ -37,5 +42,5 @@ export function useSession() {
     }
   }
 
-  return { person, load, login, logout }
+  return { person, load, register, login, logout }
 }

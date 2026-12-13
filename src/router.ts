@@ -27,6 +27,12 @@ export const router = createRouter({
       meta: { public: true, guestOnly: true },
     },
     {
+      path: '/register',
+      name: 'register',
+      component: () => import('@/views/RegisterView.vue'),
+      meta: { public: true, guestOnly: true },
+    },
+    {
       path: '/interviews',
       name: 'interviews',
       component: () => import('@/views/InterviewsView.vue'),
