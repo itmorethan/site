@@ -16,6 +16,7 @@ import {
   type SelectOption,
 } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
+import { useCompanies } from '@/composables/useCatalogs'
 import {
   useAddTaskToContest,
   useContest,
@@ -49,6 +50,7 @@ const contestQuery = useContest(() => contestId ?? '')
 const contestTasksQuery = useContestTasks(() => contestId ?? '')
 const attemptsQuery = useContestAttempts(() => contestId ?? '', undefined, () => isEdit.value)
 const allTasksQuery = useTasks({ size: 100 })
+const companiesQuery = useCompanies({ size: 100, sort: 'name', order: 'asc' })
 
 const createMutation = useCreateContest()
 const updateMutation = useUpdateContest(() => contestId ?? '')
@@ -65,7 +67,12 @@ function parseMinutes(iso: string): number {
 const name = ref('')
 const durationMinutes = ref<number | string>(90)
 const contestMaxAttempts = ref<number | string>(1)
+const companyId = ref('')
 const touched = ref(false)
+
+const companyOptions = computed<SelectOption[]>(() =>
+  (companiesQuery.data.value?.content ?? []).map((c) => ({ value: c.id, label: c.name })),
+)
 
 watch(
   () => contestQuery.data.value,
@@ -145,6 +152,9 @@ const durationError = computed(() => (Number(durationMinutes.value) > 0 ? null :
 const maxAttemptsError = computed(() =>
   Number(contestMaxAttempts.value) >= 1 ? null : 'Укажите минимум 1 попытку',
 )
+const companyError = computed(() =>
+  isAdmin.value && !isEdit.value && !companyId.value ? 'Выберите компанию' : null,
+)
 
 function attemptStatus(attempt: ContestAttempt): { label: string; tone: BadgeTone } {
   if (attempt.active) return { label: 'Активна', tone: 'success' }
@@ -167,12 +177,13 @@ async function finishAttempt(attemptId: string) {
 
 async function saveContest() {
   touched.value = true
-  if (nameError.value || durationError.value || maxAttemptsError.value) return
+  if (nameError.value || durationError.value || maxAttemptsError.value || companyError.value) return
 
   const payload = {
     name: name.value.trim(),
     duration: `PT${Number(durationMinutes.value)}M`,
     maxAttempts: Math.max(1, Number(contestMaxAttempts.value) || 1),
+    ...(isAdmin.value && !isEdit.value ? { companyId: companyId.value } : {}),
   }
 
   try {
@@ -232,6 +243,16 @@ async function removeTask(taskId: string) {
             label="Название контеста"
             placeholder="Backend Screening Contest"
             :error="touched ? nameError : null"
+            required
+          />
+
+          <BaseSelect
+            v-if="isAdmin && !isEdit"
+            v-model="companyId"
+            label="Компания"
+            placeholder="Выберите компанию"
+            :options="companyOptions"
+            :error="touched ? companyError : null"
             required
           />
 

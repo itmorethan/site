@@ -3,8 +3,9 @@ import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Contest } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
-import { BaseButton, BaseCard, ConfirmModal, EmptyState, PaginationBar, StatusBadge } from '@/components/ui'
+import { BaseButton, BaseCard, BaseSelect, ConfirmModal, EmptyState, PaginationBar, StatusBadge, type SelectOption } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
+import { useCompanies } from '@/composables/useCatalogs'
 import { useContests, useDeleteContest } from '@/composables/useContests'
 import { useSession } from '@/composables/useSession'
 import { formatIsoDuration } from '@/utils/format'
@@ -13,11 +14,22 @@ const { person } = useSession()
 const { banners, show, dismiss } = useBanners()
 
 const canManage = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const isAdmin = computed(() => person.value?.role === 'ADMIN')
 
 const page = ref(0)
-const filter = computed(() => ({ page: page.value, size: 12 }))
+const companyId = ref('')
+const filter = computed(() => ({
+  page: page.value,
+  size: 12,
+  companyId: isAdmin.value && companyId.value ? companyId.value : undefined,
+}))
 const contestsQuery = useContests(filter)
+const companiesQuery = useCompanies({ size: 100, sort: 'name', order: 'asc' })
 const deleteMutation = useDeleteContest()
+
+const companyOptions = computed<SelectOption[]>(() =>
+  (companiesQuery.data.value?.content ?? []).map((c) => ({ value: c.id, label: c.name })),
+)
 
 const contestToDelete = ref<Contest | null>(null)
 const deleteModalOpen = computed({
@@ -54,7 +66,17 @@ async function confirmDelete() {
   <div class="page">
     <div class="page-header">
       <h1>Контесты</h1>
-      <BaseButton v-if="canManage" variant="primary" :to="{ name: 'contest-create' }">Создать контест</BaseButton>
+      <div class="row">
+        <BaseSelect
+          v-if="isAdmin"
+          v-model="companyId"
+          class="company-filter"
+          placeholder="Все компании"
+          :options="companyOptions"
+          @update:model-value="page = 0"
+        />
+        <BaseButton v-if="canManage" variant="primary" :to="{ name: 'contest-create' }">Создать контест</BaseButton>
+      </div>
     </div>
 
     <BannerList :banners="banners" @dismiss="dismiss" />
@@ -133,5 +155,9 @@ async function confirmDelete() {
   font-size: var(--font-size-l);
   font-weight: 700;
   color: var(--color-primary);
+}
+
+.company-filter {
+  min-width: 220px;
 }
 </style>

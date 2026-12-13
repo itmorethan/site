@@ -95,7 +95,7 @@ export const router = createRouter({
       path: '/contests',
       name: 'contests',
       component: () => import('@/views/ContestsView.vue'),
-      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'] },
+      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
     },
     {
       path: '/contests/new',
@@ -108,7 +108,7 @@ export const router = createRouter({
       name: 'contest-solve',
       component: () => import('@/views/ContestSolveView.vue'),
       props: true,
-      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'] },
+      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
     },
     {
       path: '/contests/:contestId/manage',

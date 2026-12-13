@@ -67,7 +67,10 @@ const canChangeStatus = computed(
 const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 const canViewLeaderboard = computed(() => ['TEAM_LEAD', 'HR', 'ADMIN'].includes(person.value?.role ?? ''))
 
-const allContestsQuery = useContests({ size: 100 }, canManageContests)
+const allContestsQuery = useContests(
+  () => ({ size: 100, companyId: vacancy.value?.company.id }),
+  canManageContests,
+)
 const attachedContestIds = computed(() => new Set(contests.value.map((c) => c.id)))
 const availableContestOptions = computed<SelectOption[]>(() =>
   (allContestsQuery.data.value?.content ?? [])
@@ -267,7 +270,7 @@ async function detachContest(contestId: string) {
             </div>
             <div class="row">
               <BaseButton
-                v-if="person && ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'].includes(person.role)"
+                v-if="person && ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.role)"
                 size="sm"
                 variant="secondary"
                 :to="{ name: 'contest-solve', params: { contestId: contest.id } }"
