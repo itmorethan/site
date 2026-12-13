@@ -17,6 +17,7 @@ import {
 } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
 import { useCompanies } from '@/composables/useCatalogs'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useCreatePerson, useDeletePerson, useDismissPerson, usePersons, useUpdatePerson } from '@/composables/usePersons'
 import { useSession } from '@/composables/useSession'
 import { useTeams } from '@/composables/useTeams'
@@ -30,11 +31,14 @@ const isAdmin = computed(() => person.value?.role === 'ADMIN')
 const canViewAnalytics = computed(() => ['TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 
 const searchDraft = ref('')
-const search = ref('')
 const roleFilter = ref<Role | ''>('')
 const companyFilter = ref('')
 const teamFilter = ref('')
 const page = ref(0)
+
+const { value: search, flush: flushSearch } = useDebouncedRef(searchDraft, 350, () => {
+  page.value = 0
+})
 
 const filter = computed(() => ({
   page: page.value,
@@ -156,8 +160,7 @@ const deleteModalOpen = computed({
 })
 
 function applySearch() {
-  page.value = 0
-  search.value = searchDraft.value
+  flushSearch()
 }
 
 function openCreate() {

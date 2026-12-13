@@ -18,6 +18,7 @@ import {
 } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
 import { useSkills } from '@/composables/useCatalogs'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useSession } from '@/composables/useSession'
 import { useVacancy, useVacancyLeaderboard } from '@/composables/useVacancies'
 import { applicationStatusLabel, applicationStatusTone } from '@/utils/format'
@@ -64,11 +65,18 @@ const status = ref<ApplicationStatus | ''>('')
 const selectedSkillIds = ref<string[]>([])
 const page = ref(0)
 
+const { value: debouncedWeights } = useDebouncedRef(() => ({ ...weights }), 350, () => {
+  page.value = 0
+})
+const { value: debouncedMinScore } = useDebouncedRef(minScore, 350, () => {
+  page.value = 0
+})
+
 const filter = computed<LeaderboardFilter>(() => ({
   page: page.value,
   size: 20,
-  ...weights,
-  minScore: minScore.value !== '' ? Number(minScore.value) : undefined,
+  ...debouncedWeights.value,
+  minScore: debouncedMinScore.value !== '' ? Number(debouncedMinScore.value) : undefined,
   status: status.value || undefined,
   skillIds: selectedSkillIds.value.length ? selectedSkillIds.value : undefined,
 }))

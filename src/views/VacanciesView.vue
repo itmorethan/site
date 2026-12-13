@@ -15,6 +15,7 @@ import {
   type SelectOption,
 } from '@/components/ui'
 import { useCompanies, useSkills } from '@/composables/useCatalogs'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useSession } from '@/composables/useSession'
 import { useVacancies } from '@/composables/useVacancies'
 import { formatDate, formatSalary, vacancyStatusLabel, vacancyStatusTone } from '@/utils/format'
@@ -22,7 +23,6 @@ import { formatDate, formatSalary, vacancyStatusLabel, vacancyStatusTone } from 
 const { person } = useSession()
 
 const searchDraft = ref('')
-const search = ref('')
 const city = ref('')
 const minSalary = ref<string | number>('')
 const companyId = ref('')
@@ -31,18 +31,28 @@ const selectedSkillIds = ref<string[]>([])
 const sortOption = ref('createdAt:desc')
 const page = ref(0)
 
+const { value: search, flush: flushSearch } = useDebouncedRef(searchDraft, 350, () => {
+  page.value = 0
+})
+const { value: debouncedCity, flush: flushCity } = useDebouncedRef(city, 350, () => {
+  page.value = 0
+})
+const { value: debouncedMinSalary, flush: flushMinSalary } = useDebouncedRef(minSalary, 350, () => {
+  page.value = 0
+})
+
 const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 
 const filter = computed<VacancyFilter>(() => {
   const [sort, order] = sortOption.value.split(':') as [string, SortDirection]
-  const parsedSalary = minSalary.value !== '' ? Number(minSalary.value) : null
+  const parsedSalary = debouncedMinSalary.value !== '' ? Number(debouncedMinSalary.value) : null
   return {
     page: page.value,
     size: 12,
     sort,
     order,
     search: search.value.trim() || undefined,
-    city: city.value.trim() || undefined,
+    city: debouncedCity.value.trim() || undefined,
     minSalary: parsedSalary !== null && !Number.isNaN(parsedSalary) && parsedSalary >= 0 ? parsedSalary : undefined,
     companyId: companyId.value || undefined,
     status: isStaff.value && status.value ? status.value : undefined,
@@ -97,8 +107,7 @@ const hasActiveFilters = computed(
 )
 
 function applySearch() {
-  page.value = 0
-  search.value = searchDraft.value
+  flushSearch()
 }
 
 function toggleSkill(skillId: string) {
@@ -112,13 +121,15 @@ function toggleSkill(skillId: string) {
 
 function resetFilters() {
   searchDraft.value = ''
-  search.value = ''
   city.value = ''
   minSalary.value = ''
   companyId.value = ''
   status.value = ''
   selectedSkillIds.value = []
   sortOption.value = 'createdAt:desc'
+  flushSearch()
+  flushCity()
+  flushMinSalary()
   page.value = 0
 }
 </script>
@@ -150,7 +161,7 @@ function resetFilters() {
           <BaseButton v-if="hasActiveFilters" size="sm" variant="ghost" @click="resetFilters">Сбросить</BaseButton>
         </div>
 
-        <BaseInput v-model="city" label="Город" placeholder="Санкт-Петербург" @update:model-value="page = 0" />
+        <BaseInput v-model="city" label="Город" placeholder="Санкт-Петербург" />
 
         <BaseInput
           v-model="minSalary"
@@ -159,7 +170,6 @@ function resetFilters() {
           min="0"
           step="10000"
           placeholder="100000"
-          @update:model-value="page = 0"
         />
 
         <BaseSelect

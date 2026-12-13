@@ -5,14 +5,18 @@ import type { Task } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
 import { BaseButton, BaseCard, BaseInput, ConfirmModal, EmptyState, PaginationBar, StatusBadge } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useDeleteTask, useTasks } from '@/composables/useTasks'
 
 const { banners, show, dismiss } = useBanners()
 
 const searchDraft = ref('')
-const search = ref('')
 const page = ref(0)
 const taskToDelete = ref<Task | null>(null)
+
+const { value: search, flush: flushSearch } = useDebouncedRef(searchDraft, 350, () => {
+  page.value = 0
+})
 
 const filter = computed(() => ({
   page: page.value,
@@ -42,8 +46,7 @@ const deleteModalOpen = computed({
 })
 
 function applySearch() {
-  page.value = 0
-  search.value = searchDraft.value
+  flushSearch()
 }
 
 async function confirmDelete() {

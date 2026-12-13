@@ -16,6 +16,7 @@ import {
 } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
 import { useCompanies } from '@/composables/useCatalogs'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { usePersons } from '@/composables/usePersons'
 import { useSession } from '@/composables/useSession'
 import { useCreateTeam, useDeleteTeam, useTeams, useUpdateTeam } from '@/composables/useTeams'
@@ -27,9 +28,12 @@ const canManage = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? 
 const isAdmin = computed(() => person.value?.role === 'ADMIN')
 
 const nameDraft = ref('')
-const nameSearch = ref('')
 const companyFilter = ref('')
 const page = ref(0)
+
+const { value: nameSearch, flush: flushNameSearch } = useDebouncedRef(nameDraft, 350, () => {
+  page.value = 0
+})
 
 const filter = computed(() => ({
   page: page.value,
@@ -92,8 +96,7 @@ const deleteModalOpen = computed({
 })
 
 function applySearch() {
-  page.value = 0
-  nameSearch.value = nameDraft.value
+  flushNameSearch()
 }
 
 function openCreate() {
