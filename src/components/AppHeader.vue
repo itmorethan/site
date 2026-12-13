@@ -69,6 +69,7 @@ async function signOut() {
 .header {
   background: var(--color-header-bg);
   color: var(--color-header-text);
+  border-bottom: 1px solid var(--color-header-border);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -115,7 +116,7 @@ async function signOut() {
   height: 34px;
   border-radius: 50%;
   background: var(--color-brand);
-  color: var(--color-on-primary);
+  color: var(--color-on-brand);
   font-weight: 800;
   font-size: 16px;
   letter-spacing: -0.04em;
@@ -194,7 +195,7 @@ async function signOut() {
   min-height: 34px;
   padding: 0 12px;
   border-radius: var(--radius-s);
-  border: 1px solid rgb(255 255 255 / 18%);
+  border: 1px solid var(--color-header-border);
   background: transparent;
   color: var(--color-header-text);
   cursor: pointer;

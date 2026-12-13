@@ -1,7 +1,10 @@
 /* The only place where colors, spacing, typography, radii and shadows are defined. */
 :root {
+  color-scheme: light;
+
   --color-brand: #d6001c;
   --color-brand-hover: #b80018;
+  --color-on-brand: #ffffff;
 
   --color-primary: #1785e5;
   --color-primary-hover: #0f72ca;
@@ -11,33 +14,34 @@
   --color-danger-hover: #b80018;
   --color-danger-soft: #fdebed;
 
-  --color-success: #26a65b;
-  --color-success-soft: #e7f6ed;
+  --color-success: #1f9d55;
+  --color-success-soft: #e6f6ec;
 
-  --color-warning: #d98200;
-  --color-warning-soft: #fff4e0;
+  --color-warning: #c87400;
+  --color-warning-soft: #fff3db;
 
-  --color-accent: #6b4ee6;
-  --color-accent-soft: #f0edfc;
+  --color-accent: #6346e0;
+  --color-accent-soft: #efebfc;
 
   --color-text: #1c1d1f;
-  --color-text-secondary: #545963;
-  --color-text-muted: #848b96;
+  --color-text-secondary: #4a5059;
+  --color-text-muted: #666d78;
 
-  --color-border: #e1e4ea;
-  --color-border-strong: #c8cdd6;
-  --color-background: #f4f5f7;
+  --color-border: #dfe3ea;
+  --color-border-strong: #c2c8d2;
+  --color-background: #f5f6f8;
   --color-surface: #ffffff;
-  --color-surface-subtle: #eceef2;
+  --color-surface-subtle: #eef0f4;
   --color-on-primary: #ffffff;
 
-  --color-header-bg: #222324;
-  --color-header-surface: #2e3033;
-  --color-header-text: #ffffff;
-  --color-header-muted: #b4b8c0;
+  --color-header-bg: #ffffff;
+  --color-header-surface: #f0f2f5;
+  --color-header-border: #dfe3ea;
+  --color-header-text: #1c1d1f;
+  --color-header-muted: #545b66;
 
   --color-video: #1c1d21;
-  --color-overlay: rgb(18 20 24 / 62%);
+  --color-overlay: rgb(18 20 24 / 52%);
   --color-on-overlay: #ffffff;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -59,20 +63,23 @@
   --radius-l: 16px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 8px rgb(28 29 31 / 5%);
-  --shadow-card-hover: 0 6px 20px rgb(28 29 31 / 9%);
-  --shadow-modal: 0 16px 48px rgb(0 0 0 / 24%);
+  --shadow-card: 0 1px 4px rgb(28 29 31 / 6%), 0 2px 10px rgb(28 29 31 / 4%);
+  --shadow-card-hover: 0 6px 20px rgb(28 29 31 / 10%);
+  --shadow-modal: 0 16px 48px rgb(0 0 0 / 22%);
 
   --cursor-1: #1785e5;
   --cursor-2: #d6001c;
-  --cursor-3: #26a65b;
-  --cursor-4: #d98200;
-  --cursor-5: #6b4ee6;
+  --cursor-3: #1f9d55;
+  --cursor-4: #c87400;
+  --cursor-5: #6346e0;
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
+
   --color-brand: #e61e36;
   --color-brand-hover: #ff334b;
+  --color-on-brand: #ffffff;
 
   --color-primary: #3b9eff;
   --color-primary-hover: #5cb0ff;
@@ -93,17 +100,18 @@
 
   --color-text: #eef0f4;
   --color-text-secondary: #b4b9c4;
-  --color-text-muted: #848b99;
+  --color-text-muted: #8a92a1;
 
   --color-border: #2f333c;
   --color-border-strong: #434956;
   --color-background: #141518;
   --color-surface: #1e2025;
   --color-surface-subtle: #282b32;
-  --color-on-primary: #0b1929;
+  --color-on-primary: #ffffff;
 
-  --color-header-bg: #111215;
-  --color-header-surface: #1e2025;
+  --color-header-bg: #181a1f;
+  --color-header-surface: #252830;
+  --color-header-border: #2f333c;
   --color-header-text: #eef0f4;
   --color-header-muted: #9aa1ae;
 

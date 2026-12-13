@@ -111,7 +111,7 @@ async function submit() {
   height: 36px;
   border-radius: 50%;
   background: var(--color-brand);
-  color: var(--color-on-primary);
+  color: var(--color-on-brand);
   font-weight: 800;
   font-size: 16px;
   letter-spacing: -0.04em;
