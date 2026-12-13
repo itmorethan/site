@@ -15,12 +15,35 @@ export interface VacancyFilter {
   teamId?: string
 }
 
+export interface VacancyPayload {
+  title: string
+  description: string
+  city: string | null
+  salary: number | null
+  skillIds: string[]
+}
+
+export interface VacancyStatusResult {
+  vacancy: Vacancy
+  rejectedApplicationIds: string[]
+}
+
 const base = (vacancyId: string) => `/api/vacancies/${encodeURIComponent(vacancyId)}`
 
 export const getVacancies = (filter?: VacancyFilter, signal?: AbortSignal) =>
   request<Page<VacancyListItem>>('/api/vacancies', { query: { ...filter }, signal })
 
 export const getVacancy = (vacancyId: string, signal?: AbortSignal) => request<Vacancy>(base(vacancyId), { signal })
+
+export const createVacancy = (body: VacancyPayload) => request<Vacancy>('/api/vacancies', { method: 'POST', body })
+
+export const updateVacancy = (vacancyId: string, body: VacancyPayload) =>
+  request<Vacancy>(base(vacancyId), { method: 'PUT', body })
+
+export const deleteVacancy = (vacancyId: string) => request<void>(base(vacancyId), { method: 'DELETE' })
+
+export const updateVacancyStatus = (vacancyId: string, status: VacancyStatus) =>
+  request<VacancyStatusResult>(`${base(vacancyId)}/status`, { method: 'PUT', body: { status } })
 
 export const getVacancyContests = (vacancyId: string, signal?: AbortSignal) =>
   request<Contest[]>(`${base(vacancyId)}/contests`, { signal })

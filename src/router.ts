@@ -39,11 +39,24 @@ export const router = createRouter({
       meta: { public: true },
     },
     {
+      path: '/vacancies/new',
+      name: 'vacancy-create',
+      component: () => import('@/views/VacancyFormView.vue'),
+      meta: { roles: ['TEAM_LEAD'] },
+    },
+    {
       path: '/vacancies/:vacancyId',
       name: 'vacancy-detail',
       component: () => import('@/views/VacancyDetailView.vue'),
       props: true,
       meta: { public: true },
+    },
+    {
+      path: '/vacancies/:vacancyId/edit',
+      name: 'vacancy-edit',
+      component: () => import('@/views/VacancyFormView.vue'),
+      props: true,
+      meta: { roles: ['TEAM_LEAD'] },
     },
     {
       path: '/vacancies/:vacancyId/apply',

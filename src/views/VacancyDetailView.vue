@@ -1,10 +1,22 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
-import { BaseButton, BaseCard, EmptyState, SkillTag, StatusBadge } from '@/components/ui'
+import type { VacancyStatus } from '@/api/types'
+import BannerList from '@/components/BannerList.vue'
+import {
+  BaseButton,
+  BaseCard,
+  BaseSelect,
+  ConfirmModal,
+  EmptyState,
+  SkillTag,
+  StatusBadge,
+  type SelectOption,
+} from '@/components/ui'
+import { useBanners } from '@/composables/useBanners'
 import { useSession } from '@/composables/useSession'
-import { useVacancy, useVacancyContests } from '@/composables/useVacancies'
+import { useDeleteVacancy, useUpdateVacancyStatus, useVacancy, useVacancyContests } from '@/composables/useVacancies'
 import {
   formatDate,
   formatDateTime,
@@ -17,19 +29,69 @@ import {
 const { vacancyId } = defineProps<{ vacancyId: string }>()
 
 const route = useRoute()
+const router = useRouter()
 const { person } = useSession()
+const { banners, show, dismiss } = useBanners()
 
 const vacancyQuery = useVacancy(() => vacancyId)
 const contestsQuery = useVacancyContests(() => vacancyId)
+const deleteMutation = useDeleteVacancy()
+const statusMutation = useUpdateVacancyStatus(() => vacancyId)
 
 const vacancy = computed(() => vacancyQuery.data.value ?? null)
 const contests = computed(() => contestsQuery.data.value ?? [])
 const loading = computed(() => vacancyQuery.isPending.value)
+const deleting = computed(() => deleteMutation.isPending.value)
+const updatingStatus = computed(() => statusMutation.isPending.value)
+
+const isTeamLead = computed(() => person.value?.role === 'TEAM_LEAD')
+const canChangeStatus = computed(() => ['TEAM_LEAD', 'HR'].includes(person.value?.role ?? ''))
+
+const selectedStatus = ref<VacancyStatus>('OPEN')
+const deleteModalOpen = ref(false)
+
+watch(
+  vacancy,
+  (val) => {
+    if (val) selectedStatus.value = val.status
+  },
+  { immediate: true },
+)
+
+const statusOptions: SelectOption[] = [
+  { value: 'DRAFT', label: vacancyStatusLabel.DRAFT },
+  { value: 'OPEN', label: vacancyStatusLabel.OPEN },
+  { value: 'CLOSED', label: vacancyStatusLabel.CLOSED },
+  { value: 'ARCHIVE', label: vacancyStatusLabel.ARCHIVE },
+]
+
 const errorMessage = computed(() => {
   const err = vacancyQuery.error.value
   if (!err) return null
   return err instanceof ApiError ? err.message : 'Не удалось загрузить вакансию'
 })
+
+async function applyStatus() {
+  if (!vacancy.value || selectedStatus.value === vacancy.value.status) return
+  try {
+    const result = await statusMutation.mutateAsync(selectedStatus.value)
+    const rejectedCount = result.rejectedApplicationIds.length
+    const suffix = rejectedCount > 0 ? ` Автоматически отклонено заявок: ${rejectedCount}.` : ''
+    show('success', `Статус вакансии изменён на «${vacancyStatusLabel[result.vacancy.status]}».${suffix}`)
+  } catch (e) {
+    show('danger', e instanceof ApiError ? e.message : 'Не удалось изменить статус вакансии')
+  }
+}
+
+async function confirmDelete() {
+  try {
+    await deleteMutation.mutateAsync(vacancyId)
+    deleteModalOpen.value = false
+    await router.replace({ name: 'vacancies' })
+  } catch (e) {
+    show('danger', e instanceof ApiError ? e.message : 'Не удалось удалить вакансию')
+  }
+}
 </script>
 
 <template>
@@ -37,6 +99,8 @@ const errorMessage = computed(() => {
     <div class="back-link">
       <RouterLink :to="{ name: 'vacancies' }">← Все вакансии</RouterLink>
     </div>
+
+    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="errorMessage" tone="danger" title="Не удалось открыть вакансию" :description="errorMessage">
       <template #actions>
@@ -77,6 +141,26 @@ const errorMessage = computed(() => {
           >
             Откликнуться
           </BaseButton>
+
+          <template v-if="isTeamLead">
+            <BaseButton variant="secondary" :to="{ name: 'vacancy-edit', params: { vacancyId: vacancy.id } }">
+              Редактировать
+            </BaseButton>
+            <BaseButton variant="danger" @click="deleteModalOpen = true">Удалить</BaseButton>
+          </template>
+        </div>
+
+        <div v-if="canChangeStatus" class="status-controls">
+          <BaseSelect v-model="selectedStatus" class="status-controls__select" :options="statusOptions" />
+          <BaseButton
+            size="sm"
+            variant="secondary"
+            :loading="updatingStatus"
+            :disabled="selectedStatus === vacancy.status"
+            @click="applyStatus"
+          >
+            Изменить статус
+          </BaseButton>
         </div>
       </BaseCard>
 
@@ -115,6 +199,16 @@ const errorMessage = computed(() => {
         </div>
       </BaseCard>
     </div>
+
+    <ConfirmModal
+      v-model:open="deleteModalOpen"
+      title="Удалить вакансию?"
+      message="Вакансия будет удалена без возможности восстановления."
+      confirm-label="Удалить"
+      danger
+      :loading="deleting"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>
 
@@ -158,6 +252,20 @@ const errorMessage = computed(() => {
 
 .hero__actions {
   margin-top: var(--space-s);
+}
+
+.status-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  flex-wrap: wrap;
+  margin-top: var(--space-s);
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--color-border);
+}
+
+.status-controls__select {
+  min-width: 180px;
 }
 
 .description {

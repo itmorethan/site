@@ -127,6 +127,9 @@ function resetFilters() {
   <div class="page">
     <div class="page-header">
       <h1>Вакансии</h1>
+      <BaseButton v-if="person?.role === 'TEAM_LEAD'" variant="primary" :to="{ name: 'vacancy-create' }">
+        Создать вакансию
+      </BaseButton>
     </div>
 
     <form class="search-bar" @submit.prevent="applySearch">
