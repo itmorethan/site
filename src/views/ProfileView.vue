@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { downloadResume } from '@/api/resumes'
 import type { ApplicationForm, ApplicationFormPayload, Resume } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
 import CandidateFormModal from '@/components/CandidateFormModal.vue'
-import { BaseButton, BaseCard, BaseInput, ConfirmModal, SkillTag, StatusBadge } from '@/components/ui'
+import { BaseButton, BaseCard, BaseInput, ConfirmModal, EmptyState, SkillTag, StatusBadge } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
 import { formatFormTitle, useCandidateDocuments } from '@/composables/useCandidateDocuments'
 import { useSkills } from '@/composables/useCatalogs'
@@ -15,9 +15,12 @@ import { useSession } from '@/composables/useSession'
 import { roleDisplayLabel } from '@/navigation'
 import { workFormatLabel } from '@/utils/format'
 
+type ProfileTab = 'profile' | 'resumes' | 'forms'
+
 const MAX_RESUME_BYTES = 5 * 1024 * 1024
 const ALLOWED_EXTENSIONS = /\.(pdf|png|jpe?g|docx)$/i
 
+const route = useRoute()
 const router = useRouter()
 const { person } = useSession()
 const { banners, show, dismiss } = useBanners()
@@ -30,6 +33,17 @@ const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
 const skillsQuery = useSkills()
 const skills = computed(() => skillsQuery.data.value ?? [])
 const skillsById = computed(() => new Map(skills.value.map((s) => [s.id, s])))
+
+const activeTab = computed<ProfileTab>(() => {
+  if (!isCandidate.value) return 'profile'
+  const raw = route.query.tab
+  if (raw === 'resumes' || raw === 'forms') return raw
+  return 'profile'
+})
+
+function selectTab(tab: ProfileTab) {
+  void router.replace({ query: tab === 'profile' ? {} : { tab } })
+}
 
 const {
   resumes,
@@ -110,6 +124,11 @@ const newPasswordError = computed(() => {
 const confirmPasswordError = computed(() =>
   confirmPassword.value === newPassword.value ? null : 'Пароли не совпадают',
 )
+
+function fileExtension(filename: string): string {
+  const ext = filename.split('.').pop()?.toUpperCase() ?? 'FILE'
+  return ext.length <= 5 ? ext : 'FILE'
+}
 
 function validateResumeFile(file: File): string | null {
   if (file.size > MAX_RESUME_BYTES) return 'Размер файла не должен превышать 5 МБ'
@@ -265,7 +284,7 @@ async function confirmDelete() {
   <div class="page">
     <div class="page-header">
       <div>
-        <h1>Профиль</h1>
+        <h1>Личный кабинет</h1>
         <div v-if="person" class="row profile-meta">
           <StatusBadge tone="info" :label="roleDisplayLabel[person.role]" />
           <span v-if="person.company" class="muted">Компания: {{ person.company.name }}</span>
@@ -274,174 +293,246 @@ async function confirmDelete() {
       </div>
     </div>
 
+    <div v-if="isCandidate" class="tabs" role="tablist" aria-label="Разделы личного кабинета">
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        :data-active="activeTab === 'profile'"
+        :aria-selected="activeTab === 'profile'"
+        @click="selectTab('profile')"
+      >
+        Профиль
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        :data-active="activeTab === 'resumes'"
+        :aria-selected="activeTab === 'resumes'"
+        @click="selectTab('resumes')"
+      >
+        Мои резюме
+        <span v-if="resumes.length" class="tab-btn__count">{{ resumes.length }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        :data-active="activeTab === 'forms'"
+        :aria-selected="activeTab === 'forms'"
+        @click="selectTab('forms')"
+      >
+        Мои анкеты
+        <span v-if="forms.length" class="tab-btn__count">{{ forms.length }}</span>
+      </button>
+    </div>
+
     <BannerList :banners="banners" @dismiss="dismiss" />
 
-    <div class="stack">
-      <div v-if="isCandidate" class="profile-grid">
-        <BaseCard class="stack">
-          <div class="section-header">
-            <div>
-              <h2>Мои резюме</h2>
-              <p class="muted section-hint">PDF, PNG, JPG или DOCX до 5 МБ. Используются при отклике на вакансии.</p>
+    <div v-if="activeTab === 'profile'" class="profile-grid">
+      <BaseCard>
+        <h2>Личные данные</h2>
+        <form class="stack" novalidate @submit.prevent="saveProfile">
+          <BaseInput
+            v-model="name"
+            label="Имя и фамилия"
+            autocomplete="name"
+            :error="profileTouched ? nameError : null"
+            required
+          />
+          <BaseInput
+            v-model="email"
+            label="Электронная почта"
+            type="email"
+            autocomplete="email"
+            :error="profileTouched ? emailError : null"
+            required
+          />
+          <BaseInput
+            v-if="showGithubField"
+            v-model="githubUsername"
+            label="Логин GitHub"
+            placeholder="octocat"
+            hint="Используется для сбора статистики продуктивности"
+            :error="profileTouched ? githubError : null"
+          />
+          <div class="row">
+            <BaseButton variant="primary" type="submit" :loading="savingProfile">Сохранить</BaseButton>
+          </div>
+        </form>
+      </BaseCard>
+
+      <div class="stack">
+        <BaseCard>
+          <h2>Смена пароля</h2>
+          <form class="stack" novalidate @submit.prevent="savePassword">
+            <BaseInput
+              v-model="currentPassword"
+              label="Текущий пароль"
+              type="password"
+              autocomplete="current-password"
+              :error="passwordTouched ? currentPasswordError : null"
+              required
+            />
+            <BaseInput
+              v-model="newPassword"
+              label="Новый пароль"
+              type="password"
+              placeholder="Минимум 8 символов"
+              autocomplete="new-password"
+              :error="passwordTouched ? newPasswordError : null"
+              required
+            />
+            <BaseInput
+              v-model="confirmPassword"
+              label="Повторите новый пароль"
+              type="password"
+              autocomplete="new-password"
+              :error="passwordTouched ? confirmPasswordError : null"
+              required
+            />
+            <div class="row">
+              <BaseButton variant="secondary" type="submit" :loading="savingPassword">Изменить пароль</BaseButton>
             </div>
+          </form>
+        </BaseCard>
+
+        <BaseCard v-if="canDeleteAccount" class="danger-card">
+          <h2>Удаление аккаунта</h2>
+          <p class="secondary">
+            Это действие необратимо: учётная запись будет удалена, а текущая сессия завершена.
+          </p>
+          <div class="row">
+            <BaseButton variant="danger" @click="deleteModalOpen = true">Удалить аккаунт</BaseButton>
+          </div>
+        </BaseCard>
+      </div>
+    </div>
+
+    <div v-else-if="activeTab === 'resumes'" class="stack">
+      <div class="tab-toolbar">
+        <p class="muted tab-toolbar__hint">
+          Поддерживаются файлы PDF, PNG, JPG и DOCX размером до 5 МБ. Загруженные резюме можно выбирать при отклике на вакансии.
+        </p>
+        <label class="upload-trigger">
+          <input
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.docx"
+            class="sr-only"
+            :disabled="uploadingResume"
+            @change="onUploadResume"
+          />
+          <span class="upload-btn">{{ uploadingResume ? 'Загрузка…' : 'Загрузить резюме' }}</span>
+        </label>
+      </div>
+
+      <EmptyState v-if="loadingDocs && !resumes.length" title="Загрузка резюме…" />
+      <EmptyState
+        v-else-if="!resumes.length"
+        title="Резюме пока нет"
+        description="Загрузите хотя бы одно резюме, чтобы быстро прикреплять его при отклике на вакансии."
+      >
+        <template #actions>
+          <label class="upload-trigger">
+            <input
+              type="file"
+              accept=".pdf,.png,.jpg,.jpeg,.docx"
+              class="sr-only"
+              :disabled="uploadingResume"
+              @change="onUploadResume"
+            />
+            <span class="upload-btn">Загрузить резюме</span>
+          </label>
+        </template>
+      </EmptyState>
+
+      <div v-else class="stack-sm">
+        <BaseCard v-for="resume in resumes" :key="resume.id" class="resume-card">
+          <div class="resume-card__info">
+            <StatusBadge tone="neutral" :label="fileExtension(resume.filename)" />
+            <strong class="resume-card__name">{{ resume.filename }}</strong>
+          </div>
+          <div class="row">
+            <BaseButton
+              size="sm"
+              variant="secondary"
+              :loading="downloadingResumeId === resume.id"
+              @click="onDownloadResume(resume)"
+            >
+              Скачать
+            </BaseButton>
             <label class="upload-trigger">
               <input
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.docx"
                 class="sr-only"
                 :disabled="uploadingResume"
-                @change="onUploadResume"
+                @change="onReplaceResume(resume.id, $event)"
               />
-              <span class="upload-btn">{{ uploadingResume ? 'Загрузка…' : 'Загрузить резюме' }}</span>
+              <span class="upload-btn upload-btn--secondary">Заменить файл</span>
             </label>
-          </div>
-
-          <p v-if="loadingDocs && !resumes.length" class="muted">Загрузка…</p>
-          <p v-else-if="!resumes.length" class="muted">
-            У вас пока нет загруженных резюме. Загрузите файл, чтобы откликаться на вакансии.
-          </p>
-
-          <div v-else class="stack-sm">
-            <div v-for="resume in resumes" :key="resume.id" class="doc-row">
-              <strong class="doc-row__title">{{ resume.filename }}</strong>
-              <div class="row">
-                <BaseButton
-                  size="sm"
-                  variant="secondary"
-                  :loading="downloadingResumeId === resume.id"
-                  @click="onDownloadResume(resume)"
-                >
-                  Скачать
-                </BaseButton>
-                <label class="upload-trigger">
-                  <input
-                    type="file"
-                    accept=".pdf,.png,.jpg,.jpeg,.docx"
-                    class="sr-only"
-                    :disabled="uploadingResume"
-                    @change="onReplaceResume(resume.id, $event)"
-                  />
-                  <span class="upload-btn upload-btn--secondary">Заменить</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </BaseCard>
-
-        <BaseCard class="stack">
-          <div class="section-header">
-            <div>
-              <h2>Мои анкеты</h2>
-              <p class="muted section-hint">Заполните анкету заранее и выбирайте нужную при отклике.</p>
-            </div>
-            <BaseButton size="sm" variant="primary" @click="openCreateForm">Создать анкету</BaseButton>
-          </div>
-
-          <p v-if="loadingDocs && !forms.length" class="muted">Загрузка…</p>
-          <p v-else-if="!forms.length" class="muted">
-            Анкет пока нет. Создайте анкету с опытом, навыками и мотивацией.
-          </p>
-
-          <div v-else class="stack-sm">
-            <div v-for="(form, idx) in forms" :key="form.id" class="form-item">
-              <div class="form-item__top">
-                <div>
-                  <strong>{{ formatFormTitle(form, idx) }}</strong>
-                  <div v-if="form.workFormat" class="muted">Формат: {{ workFormatLabel[form.workFormat] }}</div>
-                </div>
-                <BaseButton size="sm" variant="secondary" @click="openEditForm(form)">Редактировать</BaseButton>
-              </div>
-              <p v-if="form.motivation" class="secondary form-item__snippet">{{ form.motivation }}</p>
-              <div v-if="form.skillIds.length" class="skills-wrap">
-                <SkillTag
-                  v-for="skillId in form.skillIds"
-                  :key="skillId"
-                  :label="skillsById.get(skillId)?.name ?? skillId.slice(0, 8)"
-                />
-              </div>
-            </div>
           </div>
         </BaseCard>
       </div>
+    </div>
 
-      <div class="profile-grid">
-        <BaseCard>
-          <h2>Личные данные</h2>
-          <form class="stack" novalidate @submit.prevent="saveProfile">
-            <BaseInput
-              v-model="name"
-              label="Имя и фамилия"
-              autocomplete="name"
-              :error="profileTouched ? nameError : null"
-              required
-            />
-            <BaseInput
-              v-model="email"
-              label="Электронная почта"
-              type="email"
-              autocomplete="email"
-              :error="profileTouched ? emailError : null"
-              required
-            />
-            <BaseInput
-              v-if="showGithubField"
-              v-model="githubUsername"
-              label="Логин GitHub"
-              placeholder="octocat"
-              hint="Используется для сбора статистики продуктивности"
-              :error="profileTouched ? githubError : null"
-            />
-            <div class="row">
-              <BaseButton variant="primary" type="submit" :loading="savingProfile">Сохранить</BaseButton>
-            </div>
-          </form>
-        </BaseCard>
+    <div v-else-if="activeTab === 'forms'" class="stack">
+      <div class="tab-toolbar">
+        <p class="muted tab-toolbar__hint">
+          Создайте одну или несколько анкет под разные направления и выбирайте нужную при отклике.
+        </p>
+        <BaseButton variant="primary" @click="openCreateForm">Создать анкету</BaseButton>
+      </div>
 
-        <div class="stack">
-          <BaseCard>
-            <h2>Смена пароля</h2>
-            <form class="stack" novalidate @submit.prevent="savePassword">
-              <BaseInput
-                v-model="currentPassword"
-                label="Текущий пароль"
-                type="password"
-                autocomplete="current-password"
-                :error="passwordTouched ? currentPasswordError : null"
-                required
-              />
-              <BaseInput
-                v-model="newPassword"
-                label="Новый пароль"
-                type="password"
-                placeholder="Минимум 8 символов"
-                autocomplete="new-password"
-                :error="passwordTouched ? newPasswordError : null"
-                required
-              />
-              <BaseInput
-                v-model="confirmPassword"
-                label="Повторите новый пароль"
-                type="password"
-                autocomplete="new-password"
-                :error="passwordTouched ? confirmPasswordError : null"
-                required
-              />
-              <div class="row">
-                <BaseButton variant="secondary" type="submit" :loading="savingPassword">Изменить пароль</BaseButton>
+      <EmptyState v-if="loadingDocs && !forms.length" title="Загрузка анкет…" />
+      <EmptyState
+        v-else-if="!forms.length"
+        title="Анкет пока нет"
+        description="Заполните анкету с опытом, учебным заведением, навыками и мотивацией."
+      >
+        <template #actions>
+          <BaseButton variant="primary" @click="openCreateForm">Создать анкету</BaseButton>
+        </template>
+      </EmptyState>
+
+      <div v-else class="forms-grid">
+        <BaseCard v-for="(form, idx) in forms" :key="form.id" class="form-card stack-sm">
+          <div class="form-card__header">
+            <div>
+              <h3>{{ formatFormTitle(form, idx) }}</h3>
+              <div class="form-card__meta muted">
+                <span v-if="form.university">{{ form.university }}</span>
+                <span v-if="form.university && form.workFormat">·</span>
+                <span v-if="form.workFormat">{{ workFormatLabel[form.workFormat] }}</span>
               </div>
-            </form>
-          </BaseCard>
-
-          <BaseCard v-if="canDeleteAccount" class="danger-card">
-            <h2>Удаление аккаунта</h2>
-            <p class="secondary">
-              Это действие необратимо: учётная запись будет удалена, а текущая сессия завершена.
-            </p>
-            <div class="row">
-              <BaseButton variant="danger" @click="deleteModalOpen = true">Удалить аккаунт</BaseButton>
             </div>
-          </BaseCard>
-        </div>
+            <BaseButton size="sm" variant="secondary" @click="openEditForm(form)">Редактировать</BaseButton>
+          </div>
+
+          <div v-if="form.motivation" class="form-card__field">
+            <span class="form-card__label">Мотивация</span>
+            <p class="secondary form-card__text">{{ form.motivation }}</p>
+          </div>
+
+          <div v-if="form.jobExp" class="form-card__field">
+            <span class="form-card__label">Опыт работы</span>
+            <p class="secondary form-card__text">{{ form.jobExp }}</p>
+          </div>
+
+          <div v-if="form.petProjects" class="form-card__field">
+            <span class="form-card__label">Pet-проекты</span>
+            <p class="secondary form-card__text">{{ form.petProjects }}</p>
+          </div>
+
+          <div v-if="form.skillIds.length" class="skills-wrap">
+            <SkillTag
+              v-for="skillId in form.skillIds"
+              :key="skillId"
+              :label="skillsById.get(skillId)?.name ?? skillId.slice(0, 8)"
+            />
+          </div>
+        </BaseCard>
       </div>
     </div>
 
@@ -470,6 +561,53 @@ async function confirmDelete() {
   margin-top: var(--space-s);
 }
 
+.tabs {
+  display: flex;
+  gap: var(--space-s);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-l);
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  padding: 8px 16px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-s);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tab-btn:hover {
+  background: var(--color-surface-subtle);
+}
+
+.tab-btn[data-active='true'] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.tab-btn__count {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.tab-btn[data-active='true'] .tab-btn__count {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
 .profile-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -477,20 +615,16 @@ async function confirmDelete() {
   align-items: start;
 }
 
-.section-header {
+.tab-toolbar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-m);
   flex-wrap: wrap;
 }
 
-.section-header h2 {
+.tab-toolbar__hint {
   margin: 0;
-}
-
-.section-hint {
-  margin: 4px 0 0;
   font-size: var(--font-size-s);
 }
 
@@ -512,9 +646,9 @@ async function confirmDelete() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius-s);
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: var(--radius-m);
   font-size: var(--font-size-s);
   font-weight: 500;
   background: var(--color-primary);
@@ -528,6 +662,9 @@ async function confirmDelete() {
 }
 
 .upload-btn--secondary {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-s);
   background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-border-strong);
@@ -537,50 +674,69 @@ async function confirmDelete() {
   background: var(--color-surface-subtle);
 }
 
-.doc-row {
+.resume-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-m);
-  padding: var(--space-s) 0;
-  border-bottom: 1px solid var(--color-border);
   flex-wrap: wrap;
 }
 
-.doc-row:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
+.resume-card__info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  min-width: 0;
 }
 
-.doc-row__title {
+.resume-card__name {
   word-break: break-word;
 }
 
-.form-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-s) 0;
-  border-bottom: 1px solid var(--color-border);
+.forms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-m);
+  align-items: start;
 }
 
-.form-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.form-item__top {
+.form-card__header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--space-m);
 }
 
-.form-item__snippet {
+.form-card__header h3 {
+  margin: 0;
+}
+
+.form-card__meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: var(--font-size-s);
+}
+
+.form-card__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.form-card__label {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.form-card__text {
   margin: 0;
   font-size: var(--font-size-s);
+  white-space: pre-line;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -589,6 +745,7 @@ async function confirmDelete() {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: var(--space-xs);
 }
 
 .danger-card {
@@ -596,7 +753,8 @@ async function confirmDelete() {
 }
 
 @media (max-width: 820px) {
-  .profile-grid {
+  .profile-grid,
+  .forms-grid {
     grid-template-columns: 1fr;
   }
 }

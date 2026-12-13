@@ -103,7 +103,7 @@ async function submit() {
       <BaseCard padding="lg" class="stack">
         <div class="apply-header">
           <h1>Отклик на вакансию</h1>
-          <BaseButton size="sm" variant="secondary" :to="{ name: 'profile' }">
+          <BaseButton size="sm" variant="secondary" :to="{ name: 'profile', query: { tab: 'resumes' } }">
             Управлять резюме и анкетами
           </BaseButton>
         </div>
@@ -126,7 +126,9 @@ async function submit() {
                 <strong>Нет загруженных резюме</strong>
                 <p class="muted">Загрузите резюме в профиле, чтобы прикрепить его к отклику.</p>
               </div>
-              <BaseButton size="sm" variant="primary" :to="{ name: 'profile' }">Загрузить в профиле</BaseButton>
+              <BaseButton size="sm" variant="primary" :to="{ name: 'profile', query: { tab: 'resumes' } }">
+                Загрузить в профиле
+              </BaseButton>
             </div>
           </div>
 
@@ -145,7 +147,9 @@ async function submit() {
                 <strong>Нет сохранённых анкет</strong>
                 <p class="muted">Создайте анкету в профиле, чтобы выбрать её при отклике.</p>
               </div>
-              <BaseButton size="sm" variant="primary" :to="{ name: 'profile' }">Создать в профиле</BaseButton>
+              <BaseButton size="sm" variant="primary" :to="{ name: 'profile', query: { tab: 'forms' } }">
+                Создать в профиле
+              </BaseButton>
             </div>
           </div>
 
