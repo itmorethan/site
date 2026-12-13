@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import type { WorkFormat } from '@/api/types'
 import {
@@ -22,6 +23,7 @@ const ALLOWED_EXTENSIONS = /\.(pdf|png|jpe?g|docx)$/i
 
 const { vacancyId } = defineProps<{ vacancyId: string }>()
 
+const router = useRouter()
 const vacancyQuery = useVacancy(() => vacancyId)
 const skillsQuery = useSkills()
 const uploadResumeMutation = useUploadResume()
@@ -42,7 +44,6 @@ const selectedSkillIds = ref<string[]>([])
 const consent = ref(false)
 const touched = ref(false)
 const submitError = ref<string | null>(null)
-const submitted = ref(false)
 
 const workFormatOptions: SelectOption[] = [
   { value: 'OFFICE', label: workFormatLabel.OFFICE },
@@ -90,7 +91,7 @@ async function submit() {
 
   try {
     const uploaded = await uploadResumeMutation.mutateAsync(resumeFile.value)
-    await createApplicationMutation.mutateAsync({
+    const created = await createApplicationMutation.mutateAsync({
       vacancyId,
       resumeId: uploaded.id,
       form: {
@@ -103,7 +104,7 @@ async function submit() {
       },
       personalDataConsent: true,
     })
-    submitted.value = true
+    await router.replace({ name: 'application-detail', params: { applicationId: created.id } })
   } catch (e) {
     submitError.value = e instanceof ApiError ? e.message : 'Не удалось отправить отклик'
   }
@@ -117,17 +118,6 @@ async function submit() {
     </div>
 
     <EmptyState v-if="loadingVacancy" title="Загрузка вакансии…" />
-
-    <EmptyState
-      v-else-if="submitted"
-      title="Отклик отправлен!"
-      description="Ваша заявка принята. Следить за статусом и контестами можно в разделе вакансий и откликов."
-    >
-      <template #actions>
-        <BaseButton variant="primary" :to="{ name: 'vacancies' }">К вакансиям</BaseButton>
-        <BaseButton variant="secondary" :to="{ name: 'vacancy-detail', params: { vacancyId } }">К вакансии</BaseButton>
-      </template>
-    </EmptyState>
 
     <div v-else-if="vacancy" class="apply-layout stack">
       <BaseCard padding="sm" class="vacancy-summary">

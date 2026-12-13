@@ -1,4 +1,4 @@
-import type { VacancyStatus, WorkFormat } from '@/api/types'
+import type { ApplicationStatus, VacancyStatus, WorkFormat } from '@/api/types'
 import type { BadgeTone } from '@/components/ui'
 
 const salaryFormatter = new Intl.NumberFormat('ru-RU')
@@ -45,4 +45,22 @@ export const workFormatLabel: Record<WorkFormat, string> = {
   OFFICE: 'Офис',
   DISTANT: 'Удалённо',
   HYBRID: 'Гибрид',
+}
+
+export const applicationStatusLabel: Record<ApplicationStatus, string> = {
+  NEW: 'Новый',
+  REVIEW: 'На рассмотрении',
+  CONTEST: 'Контест',
+  INTERVIEW: 'Интервью',
+  OFFER: 'Оффер',
+  REJECTED: 'Отказ',
+}
+
+export const applicationStatusTone: Record<ApplicationStatus, BadgeTone> = {
+  NEW: 'info',
+  REVIEW: 'warning',
+  CONTEST: 'accent',
+  INTERVIEW: 'info',
+  OFFER: 'success',
+  REJECTED: 'danger',
 }

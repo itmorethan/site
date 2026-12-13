@@ -22,6 +22,7 @@ export function useVacancy(vacancyId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: computed(() => vacancyKeys.detail(toValue(vacancyId))),
     queryFn: ({ signal }) => api.getVacancy(toValue(vacancyId), signal),
+    enabled: computed(() => Boolean(toValue(vacancyId))),
     staleTime: 30_000,
   })
 }

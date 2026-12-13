@@ -24,6 +24,11 @@ export const navItems: NavItem[] = [
     public: true,
   },
   {
+    label: 'Отклики',
+    to: { name: 'applications' },
+    roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'],
+  },
+  {
     label: 'Интервью',
     to: { name: 'interviews' },
     roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'],
