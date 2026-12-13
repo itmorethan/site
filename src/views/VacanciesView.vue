@@ -240,8 +240,16 @@ function resetFilters() {
 
             <div class="row vacancy-card__actions">
               <BaseButton
+                v-if="person?.role === 'CANDIDATE' && vacancy.status === 'OPEN'"
                 size="sm"
                 variant="primary"
+                :to="{ name: 'vacancy-apply', params: { vacancyId: vacancy.id } }"
+              >
+                Откликнуться
+              </BaseButton>
+              <BaseButton
+                size="sm"
+                :variant="person?.role === 'CANDIDATE' && vacancy.status === 'OPEN' ? 'secondary' : 'primary'"
                 :to="{ name: 'vacancy-detail', params: { vacancyId: vacancy.id } }"
               >
                 Подробнее

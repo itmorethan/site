@@ -46,6 +46,13 @@ export const router = createRouter({
       meta: { public: true },
     },
     {
+      path: '/vacancies/:vacancyId/apply',
+      name: 'vacancy-apply',
+      component: () => import('@/views/VacancyApplyView.vue'),
+      props: true,
+      meta: { roles: ['CANDIDATE'] },
+    },
+    {
       path: '/profile',
       name: 'profile',
       component: () => import('@/views/ProfileView.vue'),

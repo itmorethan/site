@@ -70,6 +70,13 @@ const errorMessage = computed(() => {
           >
             Войти, чтобы откликнуться
           </BaseButton>
+          <BaseButton
+            v-else-if="person?.role === 'CANDIDATE' && vacancy.status === 'OPEN'"
+            variant="primary"
+            :to="{ name: 'vacancy-apply', params: { vacancyId: vacancy.id } }"
+          >
+            Откликнуться
+          </BaseButton>
         </div>
       </BaseCard>
 

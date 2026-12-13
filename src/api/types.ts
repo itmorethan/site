@@ -104,6 +104,50 @@ export interface Contest {
   endTime: string
 }
 
+export interface Resume {
+  id: string
+  filename: string
+}
+
+export interface ApplicationForm {
+  id: string
+  university: string | null
+  motivation: string | null
+  petProjects: string | null
+  jobExp: string | null
+  workFormat: WorkFormat | null
+  skillIds: string[]
+}
+
+export interface ApplicationFormPayload {
+  university: string | null
+  motivation: string | null
+  petProjects: string | null
+  jobExp: string | null
+  workFormat: WorkFormat | null
+  skillIds: string[]
+}
+
+export interface ApplicationContestResult {
+  contestId: string
+  contestName: string
+  totalTasks: number
+  tasksSolved: number
+  submissionsCount: number
+  aiScoreAverage: number | null
+  score: number
+}
+
+export interface Application {
+  id: string
+  candidateId: string
+  vacancyId: string
+  resume: Resume
+  form: ApplicationForm
+  status: ApplicationStatus
+  contestResults: ApplicationContestResult[]
+}
+
 export interface InterviewFeedback {
   id: string
   review: string
