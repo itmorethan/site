@@ -5,12 +5,14 @@ export interface ContestFilter {
   page?: number
   size?: number
   vacancyId?: string
+  companyId?: string
 }
 
 export interface ContestPayload {
   name: string
   duration: string
   maxAttempts: number
+  companyId?: string
 }
 
 const base = (contestId: string) => `/api/contests/${encodeURIComponent(contestId)}`

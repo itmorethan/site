@@ -98,6 +98,7 @@ export interface Vacancy {
 
 export interface Contest {
   id: string
+  companyId: string
   name: string
   duration: string
   maxAttempts: number
