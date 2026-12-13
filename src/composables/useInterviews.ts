@@ -36,8 +36,7 @@ export function useLanguages() {
   return useQuery({
     queryKey: interviewKeys.languages,
     queryFn: ({ signal }) => api.getLanguages(signal),
-    staleTime: Infinity,
-    gcTime: Infinity,
+    staleTime: 60_000,
   })
 }
 

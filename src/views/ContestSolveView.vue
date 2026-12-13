@@ -196,7 +196,9 @@ watch(
 watch(
   languages,
   (list) => {
-    if (!selectedLanguageId.value && list.length) {
+    if (!list.length) {
+      selectedLanguageId.value = ''
+    } else if (!list.some((lang) => lang.id === selectedLanguageId.value)) {
       selectedLanguageId.value = list[0].id
     }
   },
