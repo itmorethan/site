@@ -148,6 +148,42 @@ export interface Application {
   contestResults: ApplicationContestResult[]
 }
 
+export interface Task {
+  id: string
+  name: string
+  description: string | null
+  timeLimit: number
+  memoryLimit: number
+  author: PersonSummary
+}
+
+export interface TestCase {
+  id: string
+  taskId: string
+  input: string
+  output: string
+  hidden: boolean
+}
+
+export interface SubmissionResult {
+  verdict: SubmissionVerdict | null
+  executionTime: number | null
+  memoryUsed: number | null
+}
+
+export interface Submission {
+  id: string
+  sender: PersonSummary
+  contestId: string
+  taskId: string
+  language: Language
+  status: SubmissionStatus
+  attempt: number
+  aiScore: number | null
+  submittedAt: string
+  result: SubmissionResult | null
+}
+
 export interface InterviewFeedback {
   id: string
   review: string

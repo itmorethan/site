@@ -1,4 +1,4 @@
-import type { ApplicationStatus, VacancyStatus, WorkFormat } from '@/api/types'
+import type { ApplicationStatus, SubmissionStatus, SubmissionVerdict, VacancyStatus, WorkFormat } from '@/api/types'
 import type { BadgeTone } from '@/components/ui'
 
 const salaryFormatter = new Intl.NumberFormat('ru-RU')
@@ -63,4 +63,36 @@ export const applicationStatusTone: Record<ApplicationStatus, BadgeTone> = {
   INTERVIEW: 'info',
   OFFER: 'success',
   REJECTED: 'danger',
+}
+
+export const submissionStatusLabel: Record<SubmissionStatus, string> = {
+  QUEUED: 'В очереди',
+  RUNNING: 'Проверяется',
+  FINISHED: 'Проверено',
+  FAILED: 'Ошибка проверки',
+}
+
+export const submissionStatusTone: Record<SubmissionStatus, BadgeTone> = {
+  QUEUED: 'neutral',
+  RUNNING: 'info',
+  FINISHED: 'success',
+  FAILED: 'danger',
+}
+
+export const submissionVerdictLabel: Record<SubmissionVerdict, string> = {
+  OK: 'OK',
+  WRONG_ANSWER: 'Wrong Answer',
+  TIME_LIMIT: 'Time Limit',
+  MEMORY_LIMIT: 'Memory Limit',
+  RUNTIME_ERROR: 'Runtime Error',
+  COMPILATION_ERROR: 'Compilation Error',
+}
+
+export const submissionVerdictTone: Record<SubmissionVerdict, BadgeTone> = {
+  OK: 'success',
+  WRONG_ANSWER: 'danger',
+  TIME_LIMIT: 'warning',
+  MEMORY_LIMIT: 'warning',
+  RUNTIME_ERROR: 'danger',
+  COMPILATION_ERROR: 'danger',
 }

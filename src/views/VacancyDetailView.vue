@@ -103,6 +103,14 @@ const errorMessage = computed(() => {
                 · длительность {{ formatIsoDuration(contest.duration) }}
               </div>
             </div>
+            <BaseButton
+              v-if="person && ['CANDIDATE', 'HR', 'TEAM_LEAD', 'ADMIN'].includes(person.role)"
+              size="sm"
+              variant="secondary"
+              :to="{ name: 'contest-solve', params: { contestId: contest.id } }"
+            >
+              Открыть
+            </BaseButton>
           </div>
         </div>
       </BaseCard>

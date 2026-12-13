@@ -319,7 +319,11 @@ async function onDownloadResume() {
           </thead>
           <tbody>
             <tr v-for="result in application.contestResults" :key="result.contestId">
-              <td><strong>{{ result.contestName }}</strong></td>
+              <td>
+                <RouterLink :to="{ name: 'contest-solve', params: { contestId: result.contestId } }">
+                  <strong>{{ result.contestName }}</strong>
+                </RouterLink>
+              </td>
               <td>{{ result.tasksSolved }} / {{ result.totalTasks }}</td>
               <td>{{ result.submissionsCount }}</td>
               <td>{{ result.aiScoreAverage !== null ? result.aiScoreAverage.toFixed(1) : '—' }}</td>
