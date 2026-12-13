@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import * as auth from '@/api/auth'
+import { queryClient } from '@/api/queryClient'
 import type { Person } from '@/api/types'
 
 const person = ref<Person | null>(null)
@@ -19,18 +20,38 @@ export function useSession() {
     return loaded
   }
 
+  async function register(name: string, email: string, password: string): Promise<void> {
+    await auth.register(name, email, password)
+    await login(email, password)
+  }
+
   async function login(email: string, password: string): Promise<void> {
-    person.value = await auth.login(email, password)
+    const me = await auth.login(email, password)
+    queryClient.clear()
+    person.value = me
     loaded = Promise.resolve()
+  }
+
+  function setPerson(me: Person): void {
+    person.value = me
+    loaded = Promise.resolve()
+  }
+
+  function clearSession(): void {
+    person.value = null
+    loaded = Promise.resolve()
+    queryClient.clear()
   }
 
   async function logout(): Promise<void> {
     try {
       await auth.logout()
+    } catch {
+      // Clear local session state even if the backend session is already invalidated.
     } finally {
-      person.value = null
+      clearSession()
     }
   }
 
-  return { person, load, login, logout }
+  return { person, load, register, login, logout, setPerson, clearSession }
 }

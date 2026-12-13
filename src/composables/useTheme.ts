@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 
 type Theme = 'light' | 'dark'
 
@@ -11,17 +11,21 @@ media.addEventListener('change', (event) => {
 })
 
 const theme = computed<Theme>(() => stored.value ?? system.value)
+let applied = false
 
 /** Light or dark theme: the operating system decides until the user switches it. */
 export function useTheme() {
   function apply(): void {
-    document.documentElement.dataset.theme = theme.value
+    if (applied) return
+    applied = true
+    watchEffect(() => {
+      document.documentElement.dataset.theme = theme.value
+    })
   }
 
   function toggle(): void {
     stored.value = theme.value === 'dark' ? 'light' : 'dark'
     localStorage.setItem(STORAGE_KEY, stored.value)
-    apply()
   }
 
   return { theme, isDark: computed(() => theme.value === 'dark'), toggle, apply }

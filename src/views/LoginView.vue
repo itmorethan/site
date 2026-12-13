@@ -2,9 +2,12 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
+import BrandLogo from '@/components/BrandLogo.vue'
+import { BaseButton, BaseCard, BaseInput } from '@/components/ui'
 import { useSession } from '@/composables/useSession'
+import { homeRoute } from '@/navigation'
 
-const { login } = useSession()
+const { person, login } = useSession()
 const route = useRoute()
 const router = useRouter()
 
@@ -24,7 +27,7 @@ async function submit() {
   error.value = null
   try {
     await login(email.value.trim(), password.value)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/interviews'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : homeRoute(person.value?.role)
     await router.replace(redirect)
   } catch (e) {
     error.value = e instanceof ApiError && e.status === 401 ? 'Неверная почта или пароль' : 'Не удалось войти'
@@ -36,43 +39,84 @@ async function submit() {
 
 <template>
   <div class="page">
-    <form class="card login" novalidate @submit.prevent="submit">
-      <h1>Вход</h1>
-      <label class="field">
-        <span>Почта</span>
-        <input v-model="email" class="input" :class="{ invalid: touched && emailError }" type="email" autocomplete="username" />
-        <span v-if="touched && emailError" class="field-error">{{ emailError }}</span>
-      </label>
-      <label class="field">
-        <span>Пароль</span>
-        <input
-          v-model="password"
-          class="input"
-          :class="{ invalid: touched && passwordError }"
-          type="password"
-          autocomplete="current-password"
+    <BaseCard class="login" padding="lg">
+      <div class="login__brand">
+        <span class="login__logo">
+          <BrandLogo :size="22" />
+        </span>
+        <div>
+          <div class="muted">IT's MOre than TEAM</div>
+          <h1>Вход в аккаунт</h1>
+        </div>
+      </div>
+
+      <form class="stack" novalidate @submit.prevent="submit">
+        <BaseInput
+          v-model="email"
+          label="Электронная почта"
+          type="email"
+          placeholder="name@example.com"
+          autocomplete="username"
+          :error="touched ? emailError : null"
+          required
         />
-        <span v-if="touched && passwordError" class="field-error">{{ passwordError }}</span>
-      </label>
-      <p v-if="error" class="field-error">{{ error }}</p>
-      <button class="btn btn-primary" type="submit" :disabled="loading">Войти</button>
-      <p class="muted">Демо: lead@demo.local, candidate@demo.local, dev@demo.local, hr@demo.local — пароль «password».</p>
-    </form>
+
+        <BaseInput
+          v-model="password"
+          label="Пароль"
+          type="password"
+          placeholder="Введите пароль"
+          autocomplete="current-password"
+          :error="touched ? passwordError : null"
+          required
+        />
+
+        <p v-if="error" class="field-error">{{ error }}</p>
+
+        <BaseButton variant="primary" type="submit" :loading="loading" block>Войти</BaseButton>
+      </form>
+
+      <p class="muted login__footer">
+        Нет аккаунта?
+        <RouterLink :to="{ name: 'register' }">Зарегистрироваться</RouterLink>
+      </p>
+    </BaseCard>
   </div>
 </template>
 
 <style scoped>
 .login {
-  max-width: 380px;
-  margin: 10vh auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-m);
+  max-width: 420px;
+  margin: 8vh auto 0;
 }
 
-.field {
+.login__brand {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  align-items: center;
+  gap: var(--space-s);
+  margin-bottom: var(--space-l);
+}
+
+.login__brand h1 {
+  margin: 0;
+  font-size: var(--font-size-l);
+}
+
+.login__logo {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.04em;
+}
+
+.login__footer {
+  margin: var(--space-m) 0 0;
+  text-align: center;
 }
 </style>

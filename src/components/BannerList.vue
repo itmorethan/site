@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { BaseButton } from '@/components/ui'
 import type { Banner } from '@/composables/useBanners'
 
-defineProps<{ banners: Banner[] }>()
+const { banners } = defineProps<{ banners: Banner[] }>()
 const emit = defineEmits<{ dismiss: [id: number] }>()
 
 const icons: Record<Banner['kind'], string> = { info: 'ℹ', warning: '⚠', danger: '⛔', success: '✔' }
@@ -9,11 +10,15 @@ const icons: Record<Banner['kind'], string> = { info: 'ℹ', warning: '⚠', dan
 
 <template>
   <div v-if="banners.length" class="banners">
-    <div v-for="banner in banners" :key="banner.id" class="banner" :class="banner.kind">
-      <span>{{ icons[banner.kind] }}</span>
-      <span class="text">{{ banner.text }}</span>
-      <button v-if="banner.action" class="btn" type="button" @click="banner.action.run">{{ banner.action.label }}</button>
-      <button class="btn" type="button" title="Скрыть" @click="emit('dismiss', banner.id)">✕</button>
+    <div v-for="banner in banners" :key="banner.id" class="banner" :data-kind="banner.kind" role="status">
+      <span class="banner__icon" aria-hidden="true">{{ icons[banner.kind] }}</span>
+      <span class="banner__text">{{ banner.text }}</span>
+      <BaseButton v-if="banner.action" size="sm" variant="secondary" @click="banner.action.run">
+        {{ banner.action.label }}
+      </BaseButton>
+      <button class="banner__close" type="button" title="Скрыть" aria-label="Скрыть" @click="emit('dismiss', banner.id)">
+        ✕
+      </button>
     </div>
   </div>
 </template>
@@ -22,38 +27,66 @@ const icons: Record<Banner['kind'], string> = { info: 'ℹ', warning: '⚠', dan
 .banners {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-s);
+  gap: var(--space-s);
+  margin-bottom: var(--space-m);
 }
 
 .banner {
   display: flex;
   align-items: center;
   gap: var(--space-s);
-  padding: var(--space-xs) var(--space-s);
-  border: 1px solid currentColor;
-  border-radius: var(--radius-s);
-  background: var(--color-surface);
+  padding: 12px var(--space-m);
+  border-radius: var(--radius-m);
+  border: 1px solid transparent;
 }
 
-.text {
+.banner__icon {
+  font-size: var(--font-size-m);
+  line-height: 1;
+}
+
+.banner__text {
   flex: 1;
+  color: var(--color-text);
+  font-size: var(--font-size-s);
+}
+
+.banner__close {
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: var(--space-xs);
+  border-radius: var(--radius-s);
+  line-height: 1;
+}
+
+.banner__close:hover {
+  background: var(--color-surface);
   color: var(--color-text);
 }
 
-.info {
+.banner[data-kind='info'] {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
   color: var(--color-primary);
 }
 
-.warning {
+.banner[data-kind='warning'] {
+  background: var(--color-warning-soft);
+  border-color: var(--color-warning);
   color: var(--color-warning);
 }
 
-.danger {
+.banner[data-kind='danger'] {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
-.success {
+.banner[data-kind='success'] {
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
   color: var(--color-success);
 }
 </style>

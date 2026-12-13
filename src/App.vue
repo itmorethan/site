@@ -7,5 +7,5 @@ const route = useRoute()
 
 <template>
   <AppHeader v-if="!route.meta.bare" />
-  <RouterView />
+  <RouterView :key="route.path" />
 </template>

@@ -1,4 +1,4 @@
-import { reactive, watch, type Ref } from 'vue'
+import { onBeforeUnmount, reactive, watch, type Ref } from 'vue'
 import type { Language, ParticipantRole, RecordingStatus } from '@/api/types'
 import { CodeEditor, type RemoteCursor } from './codemirror'
 import { EditorClient } from './EditorClient'
@@ -18,7 +18,6 @@ export interface LiveEditorState {
 }
 
 interface Options {
-  url: string
   dark: Ref<boolean>
   languages: Ref<Language[]>
   onMessage?: (message: ServerMessage, state: LiveEditorState) => void
@@ -26,12 +25,8 @@ interface Options {
 
 const CURSOR_COLORS = ['var(--cursor-1)', 'var(--cursor-2)', 'var(--cursor-3)', 'var(--cursor-4)', 'var(--cursor-5)']
 
-/**
- * The shared code editor of a room: CodeMirror synchronized through the WebSocket of the live-coding service.
- * It may be created outside of `setup`, so the owner calls `dispose`.
- */
-export function useLiveEditor(options: Options) {
-  const state = reactive<LiveEditorState>({
+function initialState(): LiveEditorState {
+  return {
     connected: false,
     joined: false,
     self: null,
@@ -42,7 +37,12 @@ export function useLiveEditor(options: Options) {
     recordingStatus: 'NONE',
     closedReason: null,
     closeCode: null,
-  })
+  }
+}
+
+/** The shared code editor of a room: CodeMirror synchronized through the WebSocket of the live-coding service. */
+export function useLiveEditor(options: Options) {
+  const state = reactive<LiveEditorState>(initialState())
 
   const cursors = new Map<string, SelectionRange[]>()
   let editor: CodeEditor | null = null
@@ -132,7 +132,8 @@ export function useLiveEditor(options: Options) {
     options.onMessage?.(message, state)
   }
 
-  function attach(parent: HTMLElement): void {
+  function attach(parent: HTMLElement, url: string): void {
+    dispose()
     editor = new CodeEditor({
       parent,
       dark: options.dark.value,
@@ -147,7 +148,7 @@ export function useLiveEditor(options: Options) {
       },
     })
 
-    client = new EditorClient(options.url, editor, {
+    client = new EditorClient(url, editor, {
       onMessage: handle,
       onConnectionChange: (connected) => {
         state.connected = connected
@@ -167,19 +168,23 @@ export function useLiveEditor(options: Options) {
     client?.changeLanguage(languageId)
   }
 
-  const stopWatches = [
-    watch(options.dark, (dark) => editor?.setDark(dark)),
-    watch(options.languages, () => editor?.setLanguage(languageName(state.languageId))),
-  ]
+  watch(options.dark, (dark) => editor?.setDark(dark))
+  watch(options.languages, () => editor?.setLanguage(languageName(state.languageId)))
 
   function dispose(): void {
-    stopWatches.forEach((stop) => stop())
-    if (cursorTimer) clearTimeout(cursorTimer)
+    if (cursorTimer) {
+      clearTimeout(cursorTimer)
+      cursorTimer = null
+    }
     client?.disconnect()
     editor?.destroy()
     client = null
     editor = null
+    cursors.clear()
+    Object.assign(state, initialState())
   }
+
+  onBeforeUnmount(dispose)
 
   return { state, attach, changeLanguage, dispose }
 }

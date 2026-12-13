@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import VideoTile from '@/components/VideoTile.vue'
 import { useLiveEditor } from '@/livecoding/useLiveEditor'
@@ -7,19 +7,17 @@ import { useMediaRoom } from '@/livecoding/useMediaRoom'
 
 // The page opened by LiveKit Egress to record the interview: the videos and the editor in read-only mode.
 // Egress passes `url` and `token` of the media room; the live-coding service adds the path parameters.
-const props = defineProps<{ interviewId: string; recorderToken: string }>()
+const { interviewId, recorderToken } = defineProps<{ interviewId: string; recorderToken: string }>()
 
 const route = useRoute()
-const media = useMediaRoom()
-const editorHost = ref<HTMLElement | null>(null)
-const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
+const { tiles, connected: mediaConnected, connect: connectMedia } = useMediaRoom()
+const editorHost = useTemplateRef<HTMLElement>('editorHost')
 const editor = useLiveEditor({
-  url: `${scheme}://${location.host}/ws/interviews/${encodeURIComponent(props.interviewId)}?recorderToken=${encodeURIComponent(props.recorderToken)}`,
   dark: ref(true),
   languages: ref([]),
 })
 
-const ready = computed(() => media.connected.value && editor.state.joined)
+const ready = computed(() => mediaConnected.value && editor.state.joined)
 let started = false
 watch(ready, (value) => {
   if (value && !started) {
@@ -37,11 +35,15 @@ watch(
 )
 
 onMounted(async () => {
-  editor.attach(editorHost.value!)
+  const scheme = location.protocol === 'https:' ? 'wss' : 'ws'
+  const wsUrl = `${scheme}://${location.host}/ws/interviews/${encodeURIComponent(interviewId)}?recorderToken=${encodeURIComponent(recorderToken)}`
+  if (editorHost.value) {
+    editor.attach(editorHost.value, wsUrl)
+  }
   const url = route.query.url
   const token = route.query.token
   if (typeof url === 'string' && typeof token === 'string') {
-    await media.connect(url, token, false)
+    await connectMedia(url, token, false)
   }
 })
 </script>
@@ -50,7 +52,7 @@ onMounted(async () => {
   <div class="recorder">
     <div ref="editorHost" class="editor" />
     <div class="videos">
-      <VideoTile v-for="tile in media.tiles.value" :key="tile.identity" :tile="tile" />
+      <VideoTile v-for="tile in tiles" :key="tile.identity" :tile="tile" />
     </div>
   </div>
 </template>
@@ -70,13 +72,15 @@ onMounted(async () => {
   border-radius: var(--radius-m);
 }
 
+/* noinspection CssUnusedSymbol */
 .editor :deep(.cm-editor) {
   height: 100%;
   font-size: 15px;
 }
 
+/* noinspection CssUnusedSymbol */
 .editor :deep(.cm-scroller) {
-  font-family: var(--font-mono);
+  font-family: var(--font-mono), monospace;
 }
 
 .videos {
