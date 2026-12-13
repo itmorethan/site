@@ -3,11 +3,11 @@ import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Contest } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
-import { BaseButton, BaseCard, ConfirmModal, EmptyState, PaginationBar, StatusBadge, type BadgeTone } from '@/components/ui'
+import { BaseButton, BaseCard, ConfirmModal, EmptyState, PaginationBar, StatusBadge } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
 import { useContests, useDeleteContest } from '@/composables/useContests'
 import { useSession } from '@/composables/useSession'
-import { formatDateTime, formatIsoDuration } from '@/utils/format'
+import { formatIsoDuration } from '@/utils/format'
 
 const { person } = useSession()
 const { banners, show, dismiss } = useBanners()
@@ -15,7 +15,7 @@ const { banners, show, dismiss } = useBanners()
 const canManage = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 
 const page = ref(0)
-const filter = computed(() => ({ page: page.value, size: 12, sort: 'scheduledTime', order: 'desc' as const }))
+const filter = computed(() => ({ page: page.value, size: 12 }))
 const contestsQuery = useContests(filter)
 const deleteMutation = useDeleteContest()
 
@@ -37,15 +37,6 @@ const errorMessage = computed(() => {
   if (!err) return null
   return err instanceof ApiError ? err.message : 'Не удалось загрузить контесты'
 })
-
-function contestState(contest: Contest): { label: string; tone: BadgeTone } {
-  const now = Date.now()
-  const start = new Date(contest.scheduledTime).getTime()
-  const end = new Date(contest.endTime).getTime()
-  if (now < start) return { label: 'Запланирован', tone: 'info' }
-  if (now <= end) return { label: 'Идёт сейчас', tone: 'success' }
-  return { label: 'Завершён', tone: 'neutral' }
-}
 
 async function confirmDelete() {
   if (!contestToDelete.value) return
@@ -84,11 +75,10 @@ async function confirmDelete() {
               {{ contest.name }}
             </RouterLink>
             <div class="muted">
-              {{ formatDateTime(contest.scheduledTime) }} — {{ formatDateTime(contest.endTime) }}
-              · длительность {{ formatIsoDuration(contest.duration) }}
+              Длительность попытки: {{ formatIsoDuration(contest.duration) }} · Лимит попыток: {{ contest.maxAttempts }}
             </div>
           </div>
-          <StatusBadge :tone="contestState(contest).tone" :label="contestState(contest).label" />
+          <StatusBadge tone="info" :label="formatIsoDuration(contest.duration)" />
         </div>
 
         <div class="row">

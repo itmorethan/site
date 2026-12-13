@@ -8,6 +8,7 @@ export const contestKeys = {
   list: (filter: contestsApi.ContestFilter) => ['contests', 'list', filter] as const,
   detail: (id: string) => ['contests', id] as const,
   tasks: (id: string) => ['contests', id, 'tasks'] as const,
+  attempts: (id: string, personId?: string) => ['contests', id, 'attempts', personId ?? ''] as const,
   task: (id: string) => ['tasks', id] as const,
   taskTests: (id: string) => ['tasks', id, 'tests'] as const,
 }
@@ -37,6 +38,39 @@ export function useContestTasks(contestId: MaybeRefOrGetter<string>) {
     queryFn: ({ signal }) => contestsApi.getContestTasks(toValue(contestId), signal),
     enabled: computed(() => Boolean(toValue(contestId))),
     staleTime: 60_000,
+  })
+}
+
+export function useContestAttempts(
+  contestId: MaybeRefOrGetter<string>,
+  personId?: MaybeRefOrGetter<string | undefined>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
+  return useQuery({
+    queryKey: computed(() => contestKeys.attempts(toValue(contestId), toValue(personId))),
+    queryFn: ({ signal }) => contestsApi.getContestAttempts(toValue(contestId), toValue(personId), signal),
+    enabled: computed(() => Boolean(toValue(contestId)) && Boolean(toValue(enabled))),
+    staleTime: 10_000,
+  })
+}
+
+export function useStartContestAttempt(contestId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => contestsApi.startContestAttempt(toValue(contestId)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['contests', toValue(contestId), 'attempts'] })
+    },
+  })
+}
+
+export function useFinishContestAttempt(contestId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (attemptId: string) => contestsApi.finishContestAttempt(toValue(contestId), attemptId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['contests', toValue(contestId), 'attempts'] })
+    },
   })
 }
 

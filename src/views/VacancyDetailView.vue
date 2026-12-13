@@ -27,7 +27,6 @@ import {
 } from '@/composables/useVacancies'
 import {
   formatDate,
-  formatDateTime,
   formatIsoDuration,
   formatSalary,
   vacancyStatusLabel,
@@ -263,8 +262,7 @@ async function detachContest(contestId: string) {
             <div>
               <strong>{{ contest.name }}</strong>
               <div class="muted">
-                {{ formatDateTime(contest.scheduledTime) }} — {{ formatDateTime(contest.endTime) }}
-                · длительность {{ formatIsoDuration(contest.duration) }}
+                Длительность попытки: {{ formatIsoDuration(contest.duration) }} · Лимит попыток: {{ contest.maxAttempts }}
               </div>
             </div>
             <div class="row">

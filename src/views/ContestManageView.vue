@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
-import type { SubmissionStatus } from '@/api/types'
+import type { ContestAttempt, SubmissionStatus } from '@/api/types'
 import BannerList from '@/components/BannerList.vue'
 import {
   BaseButton,
@@ -12,17 +12,21 @@ import {
   BaseSelect,
   EmptyState,
   StatusBadge,
+  type BadgeTone,
   type SelectOption,
 } from '@/components/ui'
 import { useBanners } from '@/composables/useBanners'
 import {
   useAddTaskToContest,
   useContest,
+  useContestAttempts,
   useContestTasks,
   useCreateContest,
+  useFinishContestAttempt,
   useRemoveTaskFromContest,
   useUpdateContest,
 } from '@/composables/useContests'
+import { useSession } from '@/composables/useSession'
 import { useSubmissions, useSubmissionSource } from '@/composables/useSubmissions'
 import { useTasks } from '@/composables/useTasks'
 import {
@@ -36,23 +40,21 @@ import {
 const { contestId = undefined } = defineProps<{ contestId?: string }>()
 
 const router = useRouter()
+const { person } = useSession()
 const { banners, show, dismiss } = useBanners()
 const isEdit = computed(() => Boolean(contestId))
+const isAdmin = computed(() => person.value?.role === 'ADMIN')
 
 const contestQuery = useContest(() => contestId ?? '')
 const contestTasksQuery = useContestTasks(() => contestId ?? '')
+const attemptsQuery = useContestAttempts(() => contestId ?? '', undefined, () => isEdit.value)
 const allTasksQuery = useTasks({ size: 100 })
 
 const createMutation = useCreateContest()
 const updateMutation = useUpdateContest(() => contestId ?? '')
 const addTaskMutation = useAddTaskToContest(() => contestId ?? '')
 const removeTaskMutation = useRemoveTaskFromContest(() => contestId ?? '')
-
-function toLocalInput(iso: string): string {
-  const d = new Date(iso)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
+const finishAttemptMutation = useFinishContestAttempt(() => contestId ?? '')
 
 function parseMinutes(iso: string): number {
   const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i.exec(iso)
@@ -61,8 +63,8 @@ function parseMinutes(iso: string): number {
 }
 
 const name = ref('')
-const scheduledTimeLocal = ref(toLocalInput(new Date(Date.now() + 3600_000).toISOString()))
 const durationMinutes = ref<number | string>(90)
+const contestMaxAttempts = ref<number | string>(1)
 const touched = ref(false)
 
 watch(
@@ -70,13 +72,14 @@ watch(
   (contest) => {
     if (!contest) return
     name.value = contest.name
-    scheduledTimeLocal.value = toLocalInput(contest.scheduledTime)
     durationMinutes.value = parseMinutes(contest.duration)
+    contestMaxAttempts.value = contest.maxAttempts
   },
   { immediate: true },
 )
 
 const contestTasks = computed(() => contestTasksQuery.data.value ?? [])
+const attempts = computed(() => attemptsQuery.data.value ?? [])
 const attachedIds = computed(() => new Set(contestTasks.value.map((t) => t.id)))
 const availableTaskOptions = computed<SelectOption[]>(() =>
   (allTasksQuery.data.value?.content ?? [])
@@ -85,14 +88,16 @@ const availableTaskOptions = computed<SelectOption[]>(() =>
 )
 
 const selectedTaskId = ref('')
-const maxAttempts = ref<number | string>(5)
+const taskMaxAttempts = ref<number | string>(5)
 
 const statusFilter = ref<SubmissionStatus | ''>('')
 const taskFilter = ref('')
+const attemptFilter = ref('')
 const viewedSubmissionId = ref<string | null>(null)
 
 const submissionsFilter = computed(() => ({
   contestId: contestId ?? undefined,
+  contestAttemptId: attemptFilter.value || undefined,
   taskId: taskFilter.value || undefined,
   status: statusFilter.value || undefined,
   size: 30,
@@ -100,6 +105,14 @@ const submissionsFilter = computed(() => ({
 
 const submissionsQuery = useSubmissions(submissionsFilter, () => isEdit.value)
 const submissions = computed(() => submissionsQuery.data.value?.content ?? [])
+
+const senderNamesById = computed(() => {
+  const map = new Map<string, string>()
+  for (const sub of submissions.value) {
+    map.set(sub.sender.id, sub.sender.name)
+  }
+  return map
+})
 
 const sourceQuery = useSubmissionSource(viewedSubmissionId)
 const sourceLoading = computed(() => sourceQuery.isPending.value)
@@ -125,18 +138,41 @@ const statusFilterOptions: SelectOption[] = [
 const loading = computed(() => isEdit.value && contestQuery.isPending.value)
 const saving = computed(() => createMutation.isPending.value || updateMutation.isPending.value)
 const addingTask = computed(() => addTaskMutation.isPending.value)
+const finishingAttempt = computed(() => finishAttemptMutation.isPending.value)
 
 const nameError = computed(() => (!name.value.trim() ? 'Введите название контеста' : null))
 const durationError = computed(() => (Number(durationMinutes.value) > 0 ? null : 'Укажите длительность в минутах'))
+const maxAttemptsError = computed(() =>
+  Number(contestMaxAttempts.value) >= 1 ? null : 'Укажите минимум 1 попытку',
+)
+
+function attemptStatus(attempt: ContestAttempt): { label: string; tone: BadgeTone } {
+  if (attempt.active) return { label: 'Активна', tone: 'success' }
+  if (attempt.finishedAt) return { label: 'Завершена', tone: 'neutral' }
+  return { label: 'Время истекло', tone: 'warning' }
+}
+
+function toggleAttemptFilter(attemptId: string) {
+  attemptFilter.value = attemptFilter.value === attemptId ? '' : attemptId
+}
+
+async function finishAttempt(attemptId: string) {
+  try {
+    await finishAttemptMutation.mutateAsync(attemptId)
+    show('success', 'Попытка завершена')
+  } catch (e) {
+    show('danger', e instanceof ApiError ? e.message : 'Не удалось завершить попытку')
+  }
+}
 
 async function saveContest() {
   touched.value = true
-  if (nameError.value || durationError.value || !scheduledTimeLocal.value) return
+  if (nameError.value || durationError.value || maxAttemptsError.value) return
 
   const payload = {
     name: name.value.trim(),
-    scheduledTime: new Date(scheduledTimeLocal.value).toISOString(),
     duration: `PT${Number(durationMinutes.value)}M`,
+    maxAttempts: Math.max(1, Number(contestMaxAttempts.value) || 1),
   }
 
   try {
@@ -157,7 +193,7 @@ async function addTask() {
   try {
     await addTaskMutation.mutateAsync({
       taskId: selectedTaskId.value,
-      maxAttempts: Math.max(1, Number(maxAttempts.value) || 1),
+      maxAttempts: Math.max(1, Number(taskMaxAttempts.value) || 1),
     })
     selectedTaskId.value = ''
     show('success', 'Задача добавлена в контест')
@@ -201,17 +237,19 @@ async function removeTask(taskId: string) {
 
           <div class="form-grid">
             <BaseInput
-              v-model="scheduledTimeLocal"
-              label="Дата и время начала"
-              type="datetime-local"
-              required
-            />
-            <BaseInput
               v-model="durationMinutes"
-              label="Длительность, мин"
+              label="Длительность попытки, мин"
               type="number"
               min="1"
               :error="touched ? durationError : null"
+              required
+            />
+            <BaseInput
+              v-model="contestMaxAttempts"
+              label="Лимит попыток контеста"
+              type="number"
+              min="1"
+              :error="touched ? maxAttemptsError : null"
               required
             />
           </div>
@@ -238,7 +276,13 @@ async function removeTask(taskId: string) {
             placeholder="Выберите задачу"
             :options="availableTaskOptions"
           />
-          <BaseInput v-model="maxAttempts" class="add-task-row__attempts" label="Макс. попыток" type="number" min="1" />
+          <BaseInput
+            v-model="taskMaxAttempts"
+            class="add-task-row__attempts"
+            label="Макс. посылок"
+            type="number"
+            min="1"
+          />
           <BaseButton variant="primary" type="submit" :loading="addingTask" :disabled="!selectedTaskId">
             Добавить
           </BaseButton>
@@ -257,6 +301,62 @@ async function removeTask(taskId: string) {
             <BaseButton size="sm" variant="danger" @click="removeTask(task.id)">Убрать</BaseButton>
           </div>
         </div>
+      </BaseCard>
+
+      <BaseCard v-if="isEdit" padding="none" class="table-card">
+        <div class="table-card__header">
+          <h2>Попытки участников ({{ attempts.length }})</h2>
+          <BaseButton v-if="attemptFilter" size="sm" variant="secondary" @click="attemptFilter = ''">
+            Сбросить фильтр попытки
+          </BaseButton>
+        </div>
+
+        <div v-if="!attempts.length" class="table-card__empty muted">Попыток пока не было.</div>
+        <table v-else>
+          <thead>
+            <tr>
+              <th>Попытка</th>
+              <th>Участник</th>
+              <th>Статус</th>
+              <th>Начата</th>
+              <th>Истекает / Завершена</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="attempt in attempts" :key="attempt.id">
+              <td><strong>#{{ attempt.attemptNumber }}</strong></td>
+              <td>{{ senderNamesById.get(attempt.personId) ?? `${attempt.personId.slice(0, 8)}…` }}</td>
+              <td>
+                <StatusBadge :tone="attemptStatus(attempt).tone" :label="attemptStatus(attempt).label" />
+              </td>
+              <td class="muted">{{ formatDateTime(attempt.startedAt) }}</td>
+              <td class="muted">
+                {{ attempt.finishedAt ? formatDateTime(attempt.finishedAt) : formatDateTime(attempt.expiresAt) }}
+              </td>
+              <td>
+                <div class="row">
+                  <BaseButton
+                    size="sm"
+                    :variant="attemptFilter === attempt.id ? 'primary' : 'secondary'"
+                    @click="toggleAttemptFilter(attempt.id)"
+                  >
+                    {{ attemptFilter === attempt.id ? 'Выбрана' : 'Посылки' }}
+                  </BaseButton>
+                  <BaseButton
+                    v-if="isAdmin && attempt.active"
+                    size="sm"
+                    variant="danger"
+                    :loading="finishingAttempt"
+                    @click="finishAttempt(attempt.id)"
+                  >
+                    Завершить
+                  </BaseButton>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </BaseCard>
 
       <BaseCard v-if="isEdit" padding="none" class="table-card">
@@ -284,7 +384,7 @@ async function removeTask(taskId: string) {
             <tr>
               <th>Кандидат</th>
               <th>Язык</th>
-              <th>Попытка</th>
+              <th>Посылка</th>
               <th>Статус / Вердикт</th>
               <th>AI-оценка</th>
               <th>Время</th>
@@ -354,7 +454,7 @@ async function removeTask(taskId: string) {
 }
 
 .add-task-row__attempts {
-  width: 130px;
+  width: 150px;
 }
 
 .task-row {
