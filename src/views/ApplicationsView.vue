@@ -1,24 +1,47 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/http'
 import type { ApplicationFilter } from '@/api/applications'
 import type { ApplicationStatus } from '@/api/types'
-import { BaseButton, BaseCard, EmptyState, PaginationBar, SkillTag, StatusBadge } from '@/components/ui'
+import {
+  BaseButton,
+  BaseCard,
+  BaseInput,
+  BaseSelect,
+  EmptyState,
+  PaginationBar,
+  SkillTag,
+  StatusBadge,
+  type SelectOption,
+} from '@/components/ui'
 import { useApplications } from '@/composables/useApplications'
 import { useSession } from '@/composables/useSession'
+import { useVacancies } from '@/composables/useVacancies'
 import { applicationStatusLabel, applicationStatusTone, workFormatLabel } from '@/utils/format'
 
+const route = useRoute()
 const { person } = useSession()
 
 const statusFilter = ref<ApplicationStatus | ''>('')
+const vacancyId = ref(typeof route.query.vacancyId === 'string' ? route.query.vacancyId : '')
+const candidateId = ref('')
 const page = ref(0)
 
 const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
+const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
+
+const vacanciesQuery = useVacancies({ size: 100 })
+const vacancyOptions = computed<SelectOption[]>(() =>
+  (vacanciesQuery.data.value?.content ?? []).map((v) => ({ value: v.id, label: `${v.title} (${v.companyName})` })),
+)
 
 const filter = computed<ApplicationFilter>(() => ({
   page: page.value,
   size: 15,
   status: statusFilter.value || undefined,
+  vacancyId: isStaff.value && vacancyId.value ? vacancyId.value : undefined,
+  candidateId: isStaff.value && candidateId.value.trim() ? candidateId.value.trim() : undefined,
 }))
 
 const applicationsQuery = useApplications(filter)
@@ -67,12 +90,31 @@ function selectStatus(status: ApplicationStatus | '') {
       />
     </div>
 
+    <BaseCard v-if="isStaff" padding="sm" class="staff-filters">
+      <div class="staff-filters__grid">
+        <BaseSelect
+          v-model="vacancyId"
+          label="Вакансия"
+          placeholder="Все вакансии"
+          :options="vacancyOptions"
+          @update:model-value="page = 0"
+        />
+        <BaseInput
+          v-model="candidateId"
+          label="ID кандидата"
+          placeholder="UUID кандидата"
+          mono
+          @update:model-value="page = 0"
+        />
+      </div>
+    </BaseCard>
+
     <EmptyState v-if="errorMessage" tone="danger" title="Ошибка загрузки" :description="errorMessage" />
     <EmptyState v-else-if="loading" title="Загрузка откликов…" />
     <EmptyState
       v-else-if="!applications.length"
       title="Откликов пока нет"
-      :description="isCandidate ? 'Откликнитесь на интересующую вакансию в каталоге.' : 'Заявок по выбранному фильтру нет.'"
+      :description="isCandidate ? 'Откликнитесь на интересующую вакансию в каталоге.' : 'Заявок по выбранным фильтрам нет.'"
     >
       <template v-if="isCandidate" #actions>
         <BaseButton variant="primary" :to="{ name: 'vacancies' }">Перейти к вакансиям</BaseButton>
@@ -129,7 +171,17 @@ function selectStatus(status: ApplicationStatus | '') {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-s);
+  margin-bottom: var(--space-m);
+}
+
+.staff-filters {
   margin-bottom: var(--space-l);
+}
+
+.staff-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-m);
 }
 
 .app-card {
@@ -154,5 +206,11 @@ function selectStatus(status: ApplicationStatus | '') {
 
 .contest-summary {
   padding-top: var(--space-xs);
+}
+
+@media (max-width: 640px) {
+  .staff-filters__grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

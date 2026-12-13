@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/http'
 import { downloadResume } from '@/api/resumes'
 import type { ApplicationStatus, WorkFormat } from '@/api/types'
@@ -11,12 +11,19 @@ import {
   BaseInput,
   BaseSelect,
   BaseTextarea,
+  ConfirmModal,
   EmptyState,
   SkillTag,
   StatusBadge,
   type SelectOption,
 } from '@/components/ui'
-import { useApplication, useUpdateForm, useUpdateResume } from '@/composables/useApplications'
+import {
+  useApplication,
+  useHireCandidate,
+  useUpdateApplicationStatus,
+  useUpdateForm,
+  useUpdateResume,
+} from '@/composables/useApplications'
 import { useBanners } from '@/composables/useBanners'
 import { useSkills } from '@/composables/useCatalogs'
 import { useSession } from '@/composables/useSession'
@@ -50,12 +57,40 @@ const skillMap = computed(() => new Map(allSkills.value.map((skill) => [skill.id
 
 const updateResumeMutation = useUpdateResume(() => applicationId)
 const updateFormMutation = useUpdateForm(() => applicationId)
+const updateStatusMutation = useUpdateApplicationStatus(() => applicationId)
+const hireMutation = useHireCandidate(() => applicationId)
 
 const canManageResumeAndForm = computed(() => ['CANDIDATE', 'ADMIN'].includes(person.value?.role ?? ''))
 const canViewScoring = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const canChangeStatus = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const canHire = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
+
 const updatingResume = computed(() => updateResumeMutation.isPending.value)
 const updatingForm = computed(() => updateFormMutation.isPending.value)
+const updatingStatus = computed(() => updateStatusMutation.isPending.value)
+const hiring = computed(() => hireMutation.isPending.value)
 const downloading = ref(false)
+
+const selectedStatus = ref<ApplicationStatus>('NEW')
+const hireModalOpen = ref(false)
+const closeVacancyOnHire = ref(false)
+
+watch(
+  application,
+  (val) => {
+    if (val) selectedStatus.value = val.status
+  },
+  { immediate: true },
+)
+
+const statusOptions: SelectOption[] = [
+  { value: 'NEW', label: applicationStatusLabel.NEW },
+  { value: 'REVIEW', label: applicationStatusLabel.REVIEW },
+  { value: 'CONTEST', label: applicationStatusLabel.CONTEST },
+  { value: 'INTERVIEW', label: applicationStatusLabel.INTERVIEW },
+  { value: 'OFFER', label: applicationStatusLabel.OFFER },
+  { value: 'REJECTED', label: applicationStatusLabel.REJECTED },
+]
 
 const editingForm = ref(false)
 const university = ref('')
@@ -159,6 +194,26 @@ async function onDownloadResume() {
     downloading.value = false
   }
 }
+
+async function applyStatus() {
+  if (!application.value || selectedStatus.value === application.value.status) return
+  try {
+    await updateStatusMutation.mutateAsync(selectedStatus.value)
+    show('success', `Статус отклика изменён на «${applicationStatusLabel[selectedStatus.value]}»`)
+  } catch (e) {
+    show('danger', e instanceof ApiError ? e.message : 'Не удалось изменить статус отклика')
+  }
+}
+
+async function confirmHire() {
+  try {
+    const hired = await hireMutation.mutateAsync(closeVacancyOnHire.value)
+    hireModalOpen.value = false
+    show('success', `Кандидат ${hired.name} трудоустроен в команду (роль: ${hired.role})`)
+  } catch (e) {
+    show('danger', e instanceof ApiError ? e.message : 'Не удалось трудоустроить кандидата')
+  }
+}
 </script>
 
 <template>
@@ -215,6 +270,28 @@ async function onDownloadResume() {
             <span>{{ applicationStatusLabel[step] }}</span>
           </li>
         </ol>
+
+        <div v-if="canChangeStatus" class="workflow-bar">
+          <BaseSelect v-model="selectedStatus" class="workflow-bar__select" :options="statusOptions" />
+          <BaseButton
+            size="sm"
+            variant="secondary"
+            :loading="updatingStatus"
+            :disabled="selectedStatus === application.status"
+            @click="applyStatus"
+          >
+            Изменить статус
+          </BaseButton>
+          <span class="spacer" />
+          <BaseButton
+            v-if="canHire && application.status === 'OFFER'"
+            size="sm"
+            variant="primary"
+            @click="hireModalOpen = true"
+          >
+            Трудоустроить кандидата
+          </BaseButton>
+        </div>
       </BaseCard>
 
       <BaseCard>
@@ -341,6 +418,20 @@ async function onDownloadResume() {
         </table>
       </BaseCard>
     </div>
+
+    <ConfirmModal
+      v-model:open="hireModalOpen"
+      title="Трудоустроить кандидата?"
+      message="Кандидат будет добавлен в команду вакансии и получит роль разработчика."
+      confirm-label="Трудоустроить"
+      :loading="hiring"
+      @confirm="confirmHire"
+    >
+      <label class="checkbox-row">
+        <input v-model="closeVacancyOnHire" type="checkbox" />
+        <span>Также закрыть вакансию после найма</span>
+      </label>
+    </ConfirmModal>
   </div>
 </template>
 
@@ -402,6 +493,28 @@ async function onDownloadResume() {
 .pipeline__step--current .pipeline__dot {
   background: var(--color-primary);
   box-shadow: 0 0 0 4px var(--color-primary-soft);
+}
+
+.workflow-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  flex-wrap: wrap;
+  margin-top: var(--space-m);
+  padding-top: var(--space-m);
+  border-top: 1px solid var(--color-border);
+}
+
+.workflow-bar__select {
+  min-width: 190px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  font-size: var(--font-size-s);
+  cursor: pointer;
 }
 
 .section-header {

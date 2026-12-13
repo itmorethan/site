@@ -57,6 +57,7 @@ const attachingContest = computed(() => attachContestMutation.isPending.value)
 
 const isTeamLead = computed(() => person.value?.role === 'TEAM_LEAD')
 const canChangeStatus = computed(() => ['TEAM_LEAD', 'HR'].includes(person.value?.role ?? ''))
+const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
 
 const allContestsQuery = useContests({ size: 100 }, isTeamLead)
 const attachedContestIds = computed(() => new Set(contests.value.map((c) => c.id)))
@@ -180,6 +181,14 @@ async function detachContest(contestId: string) {
             :to="{ name: 'vacancy-apply', params: { vacancyId: vacancy.id } }"
           >
             Откликнуться
+          </BaseButton>
+
+          <BaseButton
+            v-if="isStaff"
+            variant="secondary"
+            :to="{ name: 'applications', query: { vacancyId: vacancy.id } }"
+          >
+            Отклики
           </BaseButton>
 
           <template v-if="isTeamLead">

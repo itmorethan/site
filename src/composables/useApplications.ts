@@ -3,7 +3,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as applicationsApi from '@/api/applications'
 import * as formsApi from '@/api/forms'
 import * as resumesApi from '@/api/resumes'
-import type { ApplicationFormPayload, ScoreMetrics } from '@/api/types'
+import type { ApplicationFormPayload, ApplicationStatus, ScoreMetrics } from '@/api/types'
 
 export const applicationKeys = {
   all: ['applications'] as const,
@@ -67,6 +67,33 @@ export function useTakeNextApplication() {
     onSuccess: (app) => {
       if (app) queryClient.setQueryData(applicationKeys.detail(app.id), app)
       void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+    },
+  })
+}
+
+export function useUpdateApplicationStatus(applicationId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (status: ApplicationStatus) => applicationsApi.updateApplicationStatus(toValue(applicationId), status),
+    onSuccess: () => {
+      const id = toValue(applicationId)
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.detail(id) })
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+    },
+  })
+}
+
+export function useHireCandidate(applicationId: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (closeVacancy: boolean) => applicationsApi.hireCandidate(toValue(applicationId), closeVacancy),
+    onSuccess: () => {
+      const id = toValue(applicationId)
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.detail(id) })
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['vacancies'] })
+      void queryClient.invalidateQueries({ queryKey: ['teams'] })
+      void queryClient.invalidateQueries({ queryKey: ['persons'] })
     },
   })
 }

@@ -5,6 +5,7 @@ import type {
   ApplicationReview,
   ApplicationStatus,
   Page,
+  Person,
   ScoreMetrics,
   SortDirection,
 } from './types'
@@ -38,6 +39,12 @@ export const getApplication = (applicationId: string, signal?: AbortSignal) =>
 
 export const createApplication = (body: ApplicationCreatePayload) =>
   request<Application>('/api/applications', { method: 'POST', body })
+
+export const updateApplicationStatus = (applicationId: string, status: ApplicationStatus) =>
+  request<void>(`${base(applicationId)}/status`, { method: 'PUT', body: { status } })
+
+export const hireCandidate = (applicationId: string, closeVacancy: boolean) =>
+  request<Person>(`${base(applicationId)}/employment`, { method: 'PUT', body: { closeVacancy } })
 
 export const takeNextApplication = () => request<Application | undefined>('/api/applications/next')
 
