@@ -1,107 +1,78 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
-import type { WorkFormat } from '@/api/types'
-import {
-  BaseButton,
-  BaseCard,
-  BaseInput,
-  BaseSelect,
-  BaseTextarea,
-  EmptyState,
-  SkillTag,
-  type SelectOption,
-} from '@/components/ui'
-import { useCreateApplication, useUploadResume } from '@/composables/useApplications'
+import { BaseButton, BaseCard, BaseSelect, EmptyState, SkillTag, type SelectOption } from '@/components/ui'
+import { useCreateApplication } from '@/composables/useApplications'
+import { formatFormTitle, useCandidateDocuments } from '@/composables/useCandidateDocuments'
 import { useSkills } from '@/composables/useCatalogs'
 import { useVacancy } from '@/composables/useVacancies'
 import { formatSalary, workFormatLabel } from '@/utils/format'
-
-const MAX_RESUME_BYTES = 5 * 1024 * 1024
-const ALLOWED_EXTENSIONS = /\.(pdf|png|jpe?g|docx)$/i
 
 const { vacancyId } = defineProps<{ vacancyId: string }>()
 
 const router = useRouter()
 const vacancyQuery = useVacancy(() => vacancyId)
 const skillsQuery = useSkills()
-const uploadResumeMutation = useUploadResume()
 const createApplicationMutation = useCreateApplication()
+const { resumes, forms, loading: loadingDocs } = useCandidateDocuments()
 
 const vacancy = computed(() => vacancyQuery.data.value ?? null)
-const skills = computed(() => skillsQuery.data.value ?? [])
+const skillsById = computed(() => new Map((skillsQuery.data.value ?? []).map((s) => [s.id, s])))
 const loadingVacancy = computed(() => vacancyQuery.isPending.value)
 
-const resumeFile = ref<File | null>(null)
-const fileError = ref<string | null>(null)
-const university = ref('')
-const workFormat = ref<WorkFormat | ''>('')
-const motivation = ref('')
-const petProjects = ref('')
-const jobExp = ref('')
-const selectedSkillIds = ref<string[]>([])
+const selectedResumeId = ref('')
+const selectedFormId = ref('')
 const consent = ref(false)
 const touched = ref(false)
 const submitError = ref<string | null>(null)
 
-const workFormatOptions: SelectOption[] = [
-  { value: 'OFFICE', label: workFormatLabel.OFFICE },
-  { value: 'DISTANT', label: workFormatLabel.DISTANT },
-  { value: 'HYBRID', label: workFormatLabel.HYBRID },
-]
+watch(
+  resumes,
+  (list) => {
+    if (!selectedResumeId.value && list.length) {
+      selectedResumeId.value = list[0].id
+    }
+  },
+  { immediate: true },
+)
 
-const submitting = computed(() => uploadResumeMutation.isPending.value || createApplicationMutation.isPending.value)
-const resumeError = computed(() => fileError.value ?? (!resumeFile.value ? 'Прикрепите файл резюме (PDF, PNG, JPG или DOCX)' : null))
+watch(
+  forms,
+  (list) => {
+    if (!selectedFormId.value && list.length) {
+      selectedFormId.value = list[0].id
+    }
+  },
+  { immediate: true },
+)
+
+const resumeOptions = computed<SelectOption[]>(() =>
+  resumes.value.map((r) => ({ value: r.id, label: r.filename })),
+)
+
+const formOptions = computed<SelectOption[]>(() =>
+  forms.value.map((f, idx) => ({ value: f.id, label: formatFormTitle(f, idx) })),
+)
+
+const selectedForm = computed(() => forms.value.find((f) => f.id === selectedFormId.value) ?? null)
+
+const submitting = computed(() => createApplicationMutation.isPending.value)
+const resumeError = computed(() => (!selectedResumeId.value ? 'Выберите резюме' : null))
+const formError = computed(() => (!selectedFormId.value ? 'Выберите анкету' : null))
 const consentError = computed(() => (consent.value ? null : 'Необходимо согласие на обработку персональных данных'))
-
-function onFileChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0] ?? null
-  fileError.value = null
-  if (!file) {
-    resumeFile.value = null
-    return
-  }
-  if (file.size > MAX_RESUME_BYTES) {
-    fileError.value = 'Размер файла не должен превышать 5 МБ'
-    resumeFile.value = null
-    return
-  }
-  if (!ALLOWED_EXTENSIONS.test(file.name)) {
-    fileError.value = 'Поддерживаются форматы PDF, PNG, JPG, DOCX'
-    resumeFile.value = null
-    return
-  }
-  resumeFile.value = file
-}
-
-function toggleSkill(skillId: string) {
-  if (selectedSkillIds.value.includes(skillId)) {
-    selectedSkillIds.value = selectedSkillIds.value.filter((id) => id !== skillId)
-  } else {
-    selectedSkillIds.value = [...selectedSkillIds.value, skillId]
-  }
-}
+const canSubmit = computed(() => Boolean(selectedResumeId.value && selectedFormId.value))
 
 async function submit() {
   touched.value = true
   submitError.value = null
-  if (resumeError.value || consentError.value || !resumeFile.value) return
+  if (resumeError.value || formError.value || consentError.value) return
 
   try {
-    const uploaded = await uploadResumeMutation.mutateAsync(resumeFile.value)
     const created = await createApplicationMutation.mutateAsync({
       vacancyId,
-      resumeId: uploaded.id,
-      form: {
-        university: university.value.trim() || null,
-        motivation: motivation.value.trim() || null,
-        petProjects: petProjects.value.trim() || null,
-        jobExp: jobExp.value.trim() || null,
-        workFormat: workFormat.value || null,
-        skillIds: selectedSkillIds.value,
-      },
+      resumeId: selectedResumeId.value,
+      formId: selectedFormId.value,
       personalDataConsent: true,
     })
     await router.replace({ name: 'application-detail', params: { applicationId: created.id } })
@@ -129,68 +100,77 @@ async function submit() {
         </div>
       </BaseCard>
 
-      <BaseCard padding="lg">
-        <h1>Отклик на вакансию</h1>
+      <BaseCard padding="lg" class="stack">
+        <div class="apply-header">
+          <h1>Отклик на вакансию</h1>
+          <BaseButton size="sm" variant="secondary" :to="{ name: 'profile' }">
+            Управлять резюме и анкетами
+          </BaseButton>
+        </div>
 
-        <form class="stack" novalidate @submit.prevent="submit">
+        <EmptyState v-if="loadingDocs && !resumes.length && !forms.length" title="Загрузка ваших резюме и анкет…" />
+
+        <form v-else class="stack" novalidate @submit.prevent="submit">
           <div class="stack-sm">
-            <label class="field-label">
-              Резюме <span class="req">*</span>
-            </label>
-            <div class="file-box" :class="{ 'file-box--invalid': touched && Boolean(resumeError) }">
-              <input
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.docx"
-                class="file-input"
-                @change="onFileChange"
-              />
-              <span v-if="resumeFile" class="file-name">{{ resumeFile.name }}</span>
-              <span v-else class="muted">Выберите файл PDF, PNG, JPG или DOCX (до 5 МБ)</span>
-            </div>
-            <span v-if="touched && resumeError" class="field-error">{{ resumeError }}</span>
-          </div>
-
-          <div class="form-grid">
-            <BaseInput v-model="university" label="Учебное заведение" placeholder="Университет ИТМО" />
             <BaseSelect
-              v-model="workFormat"
-              label="Предпочитаемый формат работы"
-              placeholder="Не указан"
-              :options="workFormatOptions"
+              v-if="resumes.length"
+              v-model="selectedResumeId"
+              label="Резюме"
+              placeholder="Выберите резюме"
+              :options="resumeOptions"
+              :error="touched ? resumeError : null"
+              required
             />
+            <div v-else class="missing-box">
+              <div>
+                <strong>Нет загруженных резюме</strong>
+                <p class="muted">Загрузите резюме в профиле, чтобы прикрепить его к отклику.</p>
+              </div>
+              <BaseButton size="sm" variant="primary" :to="{ name: 'profile' }">Загрузить в профиле</BaseButton>
+            </div>
           </div>
 
-          <BaseTextarea
-            v-model="motivation"
-            label="Мотивация"
-            placeholder="Почему вас заинтересовала эта вакансия и команда?"
-            :rows="3"
-          />
+          <div class="stack-sm">
+            <BaseSelect
+              v-if="forms.length"
+              v-model="selectedFormId"
+              label="Анкета"
+              placeholder="Выберите анкету"
+              :options="formOptions"
+              :error="touched ? formError : null"
+              required
+            />
+            <div v-else class="missing-box">
+              <div>
+                <strong>Нет сохранённых анкет</strong>
+                <p class="muted">Создайте анкету в профиле, чтобы выбрать её при отклике.</p>
+              </div>
+              <BaseButton size="sm" variant="primary" :to="{ name: 'profile' }">Создать в профиле</BaseButton>
+            </div>
+          </div>
 
-          <BaseTextarea
-            v-model="jobExp"
-            label="Опыт работы"
-            placeholder="Расскажите о предыдущих проектах, стажировках и обязанностях"
-            :rows="3"
-          />
-
-          <BaseTextarea
-            v-model="petProjects"
-            label="Pet-проекты и ссылки"
-            placeholder="Ссылки на GitHub, портфолио или интересные учебные проекты"
-            :rows="3"
-          />
-
-          <div v-if="skills.length" class="stack-sm">
-            <span class="field-label">Ваши навыки</span>
-            <div class="skills-wrap">
+          <div v-if="selectedForm" class="form-preview stack-sm">
+            <div class="form-preview__title">Предпросмотр выбранной анкеты</div>
+            <div class="form-preview__meta">
+              <span v-if="selectedForm.university">Вуз: <strong>{{ selectedForm.university }}</strong></span>
+              <span v-if="selectedForm.workFormat">
+                Формат: <strong>{{ workFormatLabel[selectedForm.workFormat] }}</strong>
+              </span>
+            </div>
+            <p v-if="selectedForm.motivation" class="secondary form-preview__text">
+              <strong>Мотивация:</strong> {{ selectedForm.motivation }}
+            </p>
+            <p v-if="selectedForm.jobExp" class="secondary form-preview__text">
+              <strong>Опыт:</strong> {{ selectedForm.jobExp }}
+            </p>
+            <p v-if="selectedForm.petProjects" class="secondary form-preview__text">
+              <strong>Pet-проекты:</strong> {{ selectedForm.petProjects }}
+            </p>
+            <div v-if="selectedForm.skillIds.length" class="skills-wrap">
               <SkillTag
-                v-for="skill in skills"
-                :key="skill.id"
-                :label="skill.name"
-                :active="selectedSkillIds.includes(skill.id)"
-                clickable
-                @click="toggleSkill(skill.id)"
+                v-for="skillId in selectedForm.skillIds"
+                :key="skillId"
+                :label="skillsById.get(skillId)?.name ?? skillId.slice(0, 8)"
               />
             </div>
           </div>
@@ -206,7 +186,9 @@ async function submit() {
           <p v-if="submitError" class="field-error">{{ submitError }}</p>
 
           <div class="row">
-            <BaseButton variant="primary" type="submit" :loading="submitting">Отправить отклик</BaseButton>
+            <BaseButton variant="primary" type="submit" :loading="submitting" :disabled="!canSubmit">
+              Отправить отклик
+            </BaseButton>
             <BaseButton variant="secondary" :to="{ name: 'vacancy-detail', params: { vacancyId } }">Отмена</BaseButton>
           </div>
         </form>
@@ -229,45 +211,61 @@ async function submit() {
   margin: 0 0 2px;
 }
 
-.field-label {
-  font-size: var(--font-size-s);
-  font-weight: 500;
-  color: var(--color-text);
-}
-
-.req {
-  color: var(--color-danger);
-}
-
-.file-box {
+.apply-header {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-m);
+  flex-wrap: wrap;
+}
+
+.apply-header h1 {
+  margin: 0;
+}
+
+.missing-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-m);
+  flex-wrap: wrap;
   padding: var(--space-m);
   border-radius: var(--radius-m);
   border: 1px dashed var(--color-border-strong);
   background: var(--color-background);
 }
 
-.file-box--invalid {
-  border-color: var(--color-danger);
-}
-
-.file-input {
-  font: inherit;
+.missing-box p {
+  margin: 4px 0 0;
   font-size: var(--font-size-s);
 }
 
-.file-name {
-  font-size: var(--font-size-s);
-  font-weight: 500;
-  color: var(--color-primary);
+.form-preview {
+  padding: var(--space-m);
+  border-radius: var(--radius-m);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
 }
 
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.form-preview__title {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.form-preview__meta {
+  display: flex;
   gap: var(--space-m);
+  flex-wrap: wrap;
+  font-size: var(--font-size-s);
+}
+
+.form-preview__text {
+  margin: 0;
+  font-size: var(--font-size-s);
+  white-space: pre-line;
 }
 
 .skills-wrap {
@@ -282,11 +280,5 @@ async function submit() {
   gap: var(--space-s);
   font-size: var(--font-size-s);
   cursor: pointer;
-}
-
-@media (max-width: 640px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

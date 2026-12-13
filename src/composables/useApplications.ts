@@ -13,10 +13,14 @@ export const applicationKeys = {
   reviews: (id: string) => ['applications', id, 'responses'] as const,
 }
 
-export function useApplications(filter: MaybeRefOrGetter<applicationsApi.ApplicationFilter>) {
+export function useApplications(
+  filter: MaybeRefOrGetter<applicationsApi.ApplicationFilter>,
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
   return useQuery({
     queryKey: computed(() => applicationKeys.list(toValue(filter))),
     queryFn: ({ signal }) => applicationsApi.getApplications(toValue(filter), signal),
+    enabled: computed(() => Boolean(toValue(enabled))),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   })
