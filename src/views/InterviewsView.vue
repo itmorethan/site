@@ -3,21 +3,33 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { recordingUrl } from '@/api/interviews'
-import type { Interview } from '@/api/types'
-import { BaseButton, BaseCard, BaseInput, BaseModal, EmptyState, StatusBadge } from '@/components/ui'
+import type { Interview, InterviewStatus } from '@/api/types'
+import BannerList from '@/components/BannerList.vue'
+import InterviewFeedbackModal from '@/components/InterviewFeedbackModal.vue'
+import ScheduleInterviewModal from '@/components/ScheduleInterviewModal.vue'
+import { BaseButton, BaseCard, BaseInput, BaseModal, EmptyState, SkillTag, StatusBadge } from '@/components/ui'
+import { useBanners } from '@/composables/useBanners'
 import { useInterviewCode, useInterviews } from '@/composables/useInterviews'
 import { useSession } from '@/composables/useSession'
 import { formatDateTime, recordingLabel, recordingTone, statusLabel, statusTone } from '@/livecoding/labels'
+import { interviewDecisionLabel, interviewDecisionTone } from '@/utils/format'
 
 const { person } = useSession()
 const router = useRouter()
+const { banners, show, dismiss } = useBanners()
 
 const interviewsQuery = useInterviews()
 const manualId = ref('')
+const statusFilter = ref<InterviewStatus | ''>('')
 const selectedCodeId = ref<string | null>(null)
+const selectedFeedbackId = ref<string | null>(null)
+const scheduleModalOpen = ref(false)
 const codeQuery = useInterviewCode(selectedCodeId)
 
-const interviews = computed(() => interviewsQuery.data.value ?? [])
+const allInterviews = computed(() => interviewsQuery.data.value ?? [])
+const interviews = computed(() =>
+  statusFilter.value ? allInterviews.value.filter((item) => item.status === statusFilter.value) : allInterviews.value,
+)
 const loading = computed(() => interviewsQuery.isPending.value)
 const code = computed(() => (selectedCodeId.value ? (codeQuery.data.value ?? null) : null))
 const codeLoading = computed(() => codeQuery.isPending.value)
@@ -26,6 +38,13 @@ const codeModalOpen = computed({
   get: () => selectedCodeId.value !== null,
   set: (value: boolean) => {
     if (!value) selectedCodeId.value = null
+  },
+})
+
+const feedbackModalOpen = computed({
+  get: () => selectedFeedbackId.value !== null,
+  set: (value: boolean) => {
+    if (!value) selectedFeedbackId.value = null
   },
 })
 
@@ -43,7 +62,17 @@ const codeError = computed(() => {
   return err instanceof ApiError ? err.message : 'Не удалось загрузить код'
 })
 
+const canSchedule = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const canViewFeedback = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
+const canEditFeedback = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const canViewResults = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+
+const statusTabs: { value: InterviewStatus | ''; label: string }[] = [
+  { value: '', label: 'Все' },
+  { value: 'SCHEDULED', label: 'Запланировано' },
+  { value: 'COMPLETED', label: 'Завершено' },
+  { value: 'CANCELLED', label: 'Отменено' },
+]
 
 function isOpen(interview: Interview): boolean {
   return interview.status === 'SCHEDULED' && interview.endedAt === null
@@ -66,6 +95,20 @@ function showCode(interviewId: string) {
   <div class="page">
     <div class="page-header">
       <h1>Интервью</h1>
+      <BaseButton v-if="canSchedule" variant="primary" @click="scheduleModalOpen = true">Назначить интервью</BaseButton>
+    </div>
+
+    <BannerList :banners="banners" @dismiss="dismiss" />
+
+    <div class="status-tabs">
+      <SkillTag
+        v-for="tab in statusTabs"
+        :key="tab.value || 'ALL'"
+        :label="tab.label"
+        :active="statusFilter === tab.value"
+        clickable
+        @click="statusFilter = tab.value"
+      />
     </div>
 
     <BaseCard class="manual-card" padding="sm">
@@ -93,6 +136,7 @@ function showCode(interviewId: string) {
             <th>Время</th>
             <th>Статус</th>
             <th>Запись</th>
+            <th>Решение</th>
             <th></th>
           </tr>
         </thead>
@@ -108,17 +152,38 @@ function showCode(interviewId: string) {
               <StatusBadge :tone="statusTone(interview)" :label="statusLabel(interview)" />
             </td>
             <td>
-              <StatusBadge :tone="recordingTone[interview.recordingStatus]" :label="recordingLabel[interview.recordingStatus]" />
+              <StatusBadge
+                v-if="interview.recordingStatus"
+                :tone="recordingTone[interview.recordingStatus]"
+                :label="recordingLabel[interview.recordingStatus]"
+              />
+              <span v-else class="muted">{{ interview.hasRecording ? 'доступна' : '—' }}</span>
+            </td>
+            <td>
+              <StatusBadge
+                v-if="interview.feedback"
+                :tone="interviewDecisionTone[interview.feedback.decision]"
+                :label="`${interviewDecisionLabel[interview.feedback.decision]} (${interview.feedback.score}/10)`"
+              />
+              <span v-else class="muted">—</span>
             </td>
             <td>
               <div class="row actions">
                 <BaseButton v-if="isOpen(interview)" size="sm" variant="primary" @click="openRoom(interview.id)">
                   В комнату
                 </BaseButton>
-                <template v-if="canViewResults && interview.endedAt">
+                <BaseButton
+                  v-if="canViewFeedback"
+                  size="sm"
+                  variant="secondary"
+                  @click="selectedFeedbackId = interview.id"
+                >
+                  Фидбек
+                </BaseButton>
+                <template v-if="canViewResults && (interview.endedAt || interview.status === 'COMPLETED')">
                   <BaseButton size="sm" variant="secondary" @click="showCode(interview.id)">Код</BaseButton>
                   <BaseButton
-                    v-if="interview.recordingStatus === 'AVAILABLE'"
+                    v-if="interview.recordingStatus === 'AVAILABLE' || interview.hasRecording"
                     size="sm"
                     variant="secondary"
                     :href="recordingUrl(interview.id)"
@@ -143,10 +208,29 @@ function showCode(interviewId: string) {
         <BaseButton variant="secondary" @click="codeModalOpen = false">Закрыть</BaseButton>
       </template>
     </BaseModal>
+
+    <ScheduleInterviewModal
+      v-model:open="scheduleModalOpen"
+      @scheduled="show('success', 'Интервью успешно назначено')"
+    />
+
+    <InterviewFeedbackModal
+      v-model:open="feedbackModalOpen"
+      :interview-id="selectedFeedbackId"
+      :can-edit="canEditFeedback"
+      @saved="show('success', 'Фидбек по интервью сохранён')"
+    />
   </div>
 </template>
 
 <style scoped>
+.status-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-s);
+  margin-bottom: var(--space-m);
+}
+
 .manual-card {
   margin-bottom: var(--space-l);
 }

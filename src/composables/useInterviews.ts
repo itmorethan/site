@@ -8,6 +8,7 @@ export const interviewKeys = {
   detail: (id: string) => ['interviews', id] as const,
   participants: (id: string) => ['interviews', id, 'participants'] as const,
   code: (id: string) => ['interviews', id, 'code'] as const,
+  feedback: (id: string) => ['interviews', id, 'feedback'] as const,
   languages: ['languages'] as const,
 }
 
@@ -106,4 +107,40 @@ export function useInvalidateInterview() {
     void queryClient.invalidateQueries({ queryKey: interviewKeys.detail(interviewId) })
     void queryClient.invalidateQueries({ queryKey: interviewKeys.all })
   }
+}
+
+export function useScheduleInterview() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: api.ScheduleInterviewPayload) => api.scheduleInterview(payload),
+    onSuccess: (created) => {
+      queryClient.setQueryData(interviewKeys.detail(created.id), created)
+      void queryClient.invalidateQueries({ queryKey: interviewKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['applications'] })
+    },
+  })
+}
+
+export function useInterviewFeedback(interviewId: MaybeRefOrGetter<string | null>) {
+  return useQuery({
+    queryKey: computed(() => interviewKeys.feedback(toValue(interviewId) ?? '')),
+    queryFn: ({ signal }) => api.getInterviewFeedback(toValue(interviewId)!, signal),
+    enabled: computed(() => Boolean(toValue(interviewId))),
+    staleTime: 30_000,
+  })
+}
+
+export function useSaveInterviewFeedback(interviewId: MaybeRefOrGetter<string | null>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: api.InterviewFeedbackPayload) => api.saveInterviewFeedback(toValue(interviewId)!, payload),
+    onSuccess: (saved) => {
+      const id = toValue(interviewId)
+      if (id) {
+        queryClient.setQueryData(interviewKeys.feedback(id), saved)
+        void queryClient.invalidateQueries({ queryKey: interviewKeys.detail(id) })
+      }
+      void queryClient.invalidateQueries({ queryKey: interviewKeys.all })
+    },
+  })
 }

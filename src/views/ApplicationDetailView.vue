@@ -5,6 +5,7 @@ import { downloadResume } from '@/api/resumes'
 import type { ApplicationStatus, WorkFormat } from '@/api/types'
 import ApplicationScoringCard from '@/components/ApplicationScoringCard.vue'
 import BannerList from '@/components/BannerList.vue'
+import ScheduleInterviewModal from '@/components/ScheduleInterviewModal.vue'
 import {
   BaseButton,
   BaseCard,
@@ -64,6 +65,7 @@ const canManageResumeAndForm = computed(() => ['CANDIDATE', 'ADMIN'].includes(pe
 const canViewScoring = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const canChangeStatus = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 const canHire = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
+const canScheduleInterview = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
 
 const updatingResume = computed(() => updateResumeMutation.isPending.value)
 const updatingForm = computed(() => updateFormMutation.isPending.value)
@@ -74,6 +76,7 @@ const downloading = ref(false)
 const selectedStatus = ref<ApplicationStatus>('NEW')
 const hireModalOpen = ref(false)
 const closeVacancyOnHire = ref(false)
+const scheduleModalOpen = ref(false)
 
 watch(
   application,
@@ -284,6 +287,14 @@ async function confirmHire() {
           </BaseButton>
           <span class="spacer" />
           <BaseButton
+            v-if="canScheduleInterview"
+            size="sm"
+            variant="secondary"
+            @click="scheduleModalOpen = true"
+          >
+            Назначить интервью
+          </BaseButton>
+          <BaseButton
             v-if="canHire && application.status === 'OFFER'"
             size="sm"
             variant="primary"
@@ -432,6 +443,12 @@ async function confirmHire() {
         <span>Также закрыть вакансию после найма</span>
       </label>
     </ConfirmModal>
+
+    <ScheduleInterviewModal
+      v-model:open="scheduleModalOpen"
+      :application-id="application?.id"
+      @scheduled="show('success', 'Интервью назначено кандидату')"
+    />
   </div>
 </template>
 

@@ -3,6 +3,8 @@ import { computed, reactive, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { ApplicationStatus } from '@/api/types'
 import type { LeaderboardFilter } from '@/api/vacancies'
+import BannerList from '@/components/BannerList.vue'
+import ScheduleInterviewModal from '@/components/ScheduleInterviewModal.vue'
 import {
   BaseButton,
   BaseCard,
@@ -14,11 +16,24 @@ import {
   StatusBadge,
   type SelectOption,
 } from '@/components/ui'
+import { useBanners } from '@/composables/useBanners'
 import { useSkills } from '@/composables/useCatalogs'
+import { useSession } from '@/composables/useSession'
 import { useVacancy, useVacancyLeaderboard } from '@/composables/useVacancies'
 import { applicationStatusLabel, applicationStatusTone } from '@/utils/format'
 
 const { vacancyId } = defineProps<{ vacancyId: string }>()
+
+const { person } = useSession()
+const { banners, show, dismiss } = useBanners()
+const canSchedule = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const scheduleAppId = ref<string | null>(null)
+const scheduleModalOpen = computed({
+  get: () => scheduleAppId.value !== null,
+  set: (value: boolean) => {
+    if (!value) scheduleAppId.value = null
+  },
+})
 
 const WEIGHT_FIELDS = [
   { key: 'motivationWeight', label: 'Мотивация' },
@@ -113,6 +128,8 @@ function resetWeights() {
         <p v-if="vacancy" class="muted subtitle">{{ vacancy.title }} · {{ vacancy.company.name }}</p>
       </div>
     </div>
+
+    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <div class="page-sidebar">
       <BaseCard tag="aside" padding="sm" class="stack">
@@ -227,6 +244,14 @@ function resetWeights() {
                       >
                         Отклик
                       </BaseButton>
+                      <BaseButton
+                        v-if="canSchedule"
+                        size="sm"
+                        variant="secondary"
+                        @click="scheduleAppId = entry.applicationId"
+                      >
+                        Интервью
+                      </BaseButton>
                     </div>
                   </td>
                 </tr>
@@ -243,6 +268,12 @@ function resetWeights() {
         </template>
       </section>
     </div>
+
+    <ScheduleInterviewModal
+      v-model:open="scheduleModalOpen"
+      :application-id="scheduleAppId ?? undefined"
+      @scheduled="show('success', 'Интервью назначено кандидату')"
+    />
   </div>
 </template>
 

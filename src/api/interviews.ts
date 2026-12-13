@@ -1,11 +1,41 @@
 import { request } from './http'
-import type { Interview, InterviewCode, InterviewParticipant, Language, LiveSession, Page } from './types'
+import type {
+  Interview,
+  InterviewCode,
+  InterviewDecision,
+  InterviewFeedback,
+  InterviewParticipant,
+  Language,
+  LiveSession,
+  Page,
+} from './types'
+
+export interface ScheduleInterviewPayload {
+  applicationId: string
+  scheduledStart: string
+  scheduledEnd: string
+}
+
+export interface InterviewFeedbackPayload {
+  review: string
+  score: number
+  decision: InterviewDecision
+}
 
 const base = (interviewId: string) => `/api/interviews/${encodeURIComponent(interviewId)}`
 
 export const getInterviews = (signal?: AbortSignal) => request<Page<Interview>>('/api/interviews?page=0&size=50', { signal })
 
 export const getInterview = (interviewId: string, signal?: AbortSignal) => request<Interview>(base(interviewId), { signal })
+
+export const scheduleInterview = (body: ScheduleInterviewPayload) =>
+  request<Interview>('/api/interviews', { method: 'POST', body })
+
+export const getInterviewFeedback = (interviewId: string, signal?: AbortSignal) =>
+  request<InterviewFeedback>(`${base(interviewId)}/feedback`, { signal })
+
+export const saveInterviewFeedback = (interviewId: string, body: InterviewFeedbackPayload) =>
+  request<InterviewFeedback>(`${base(interviewId)}/feedback`, { method: 'PUT', body })
 
 export const connect = (interviewId: string) => request<LiveSession>(`${base(interviewId)}/connections`, { method: 'POST' })
 
