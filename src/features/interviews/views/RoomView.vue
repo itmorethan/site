@@ -5,22 +5,16 @@ import { ApiError } from '@/shared/api/http'
 import { connect as connectInterview } from '@/features/interviews/api'
 import type { LiveSession } from '@/features/interviews/types'
 import VideoTile from '@/features/interviews/components/VideoTile.vue'
-import { BaseButton, BaseCard, BaseInput, BaseSelect, StatusBadge, type SelectOption } from '@/shared/ui'
+import RoomInterviewerControls from '@/features/interviews/components/RoomInterviewerControls.vue'
+import RoomToolbar from '@/features/interviews/components/RoomToolbar.vue'
+import { BaseButton, BaseCard, type SelectOption } from '@/shared/ui'
 import { useLanguages } from '@/features/catalogs/queries'
 import { formatCountdown, useNow } from '@/shared/composables/useCountdown'
-import {
-  useExtendInterview,
-  useInterview,
-  useInvalidateInterview,
-  useInviteParticipant,
-  useParticipants,
-  useRemoveParticipant,
-  useUpdateInterviewStatus,
-} from '@/features/interviews/queries'
+import { useInterview, useInvalidateInterview } from '@/features/interviews/queries'
 import { useNotifications } from '@/shared/composables/useNotifications'
 import { useSession } from '@/features/auth/useSession'
 import { useTheme } from '@/shared/composables/useTheme'
-import { closedLabel, recordingLabel, recordingTone, roleLabel } from '@/features/interviews/livecoding/labels'
+import { closedLabel, roleLabel } from '@/features/interviews/livecoding/labels'
 import type { ServerMessage } from '@/features/interviews/livecoding/protocol'
 import { useLiveEditor } from '@/features/interviews/livecoding/useLiveEditor'
 import { requestDevices, useMediaRoom } from '@/features/interviews/livecoding/useMediaRoom'
@@ -34,7 +28,7 @@ type Stage = 'lobby' | 'connecting' | 'too-early' | 'room' | 'error'
 const router = useRouter()
 const { person } = useSession()
 const { isDark } = useTheme()
-const { show, notifyError } = useNotifications()
+const { show } = useNotifications()
 const { tiles, connected: mediaConnected, connect: connectMedia, disconnect: disconnectMedia, setCamera, setMicrophone } = useMediaRoom()
 const invalidateInterview = useInvalidateInterview()
 
@@ -47,21 +41,13 @@ const { nowMs: now } = useNow()
 const camera = ref(true)
 const microphone = ref(true)
 
-const extendMinutes = ref<number | string>(10)
-const inviteId = ref('')
-
 const isInterviewer = computed(() => session.value?.role === 'INTERVIEWER')
 
 const interviewQuery = useInterview(() => interviewId)
 const languagesQuery = useLanguages()
-const participantsQuery = useParticipants(
-  () => interviewId,
-  () => stage.value === 'room' && isInterviewer.value,
-)
 
 const interview = computed(() => interviewQuery.data.value ?? null)
 const languages = computed(() => languagesQuery.data.value ?? [])
-const roster = computed(() => participantsQuery.data.value ?? [])
 
 const languageOptions = computed<SelectOption[]>(() =>
   languages.value.map((language) => ({
@@ -73,15 +59,6 @@ const languageOptions = computed<SelectOption[]>(() =>
 const editor = useLiveEditor({ dark: isDark, languages, onMessage })
 const editorState = editor.state
 
-const extendMutation = useExtendInterview(() => interviewId)
-const updateStatusMutation = useUpdateInterviewStatus(() => interviewId)
-const inviteMutation = useInviteParticipant(() => interviewId)
-const removeMutation = useRemoveParticipant(() => interviewId)
-
-const extending = computed(() => extendMutation.isPending.value)
-const updatingStatus = computed(() => updateStatusMutation.isPending.value)
-const inviting = computed(() => inviteMutation.isPending.value)
-
 watch(
   interviewQuery.error,
   (err) => {
@@ -92,12 +69,6 @@ watch(
   },
   { immediate: true },
 )
-
-watch(participantsQuery.error, (err) => {
-  if (err) {
-    notifyError(err, String(err))
-  }
-})
 
 const closed = computed(() => !!editorState.closedReason || editorState.closeCode != null)
 
@@ -208,27 +179,6 @@ async function toggleMicrophone() {
   microphone.value = !microphone.value
   await setMicrophone(microphone.value)
 }
-
-async function run(action: () => Promise<unknown>, success?: string) {
-  try {
-    await action()
-    if (success) show('success', success)
-  } catch (e) {
-    notifyError(e, String(e))
-  }
-}
-
-const extend = () => run(() => extendMutation.mutateAsync(Number(extendMinutes.value)))
-
-const finish = (status: 'COMPLETED' | 'CANCELLED') => run(() => updateStatusMutation.mutateAsync(status))
-
-const invite = () =>
-  run(async () => {
-    await inviteMutation.mutateAsync(inviteId.value.trim())
-    inviteId.value = ''
-  }, 'Участник приглашён')
-
-const remove = (personId: string) => run(() => removeMutation.mutateAsync(personId))
 </script>
 
 <template>
@@ -276,35 +226,16 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
 
     <div v-show="stage === 'room'" class="room">
       <section class="editor-column">
-        <BaseCard padding="sm" class="toolbar">
-          <div class="row">
-            <StatusBadge v-if="closed" tone="neutral" label="интервью закрыто" />
-            <template v-else>
-              <StatusBadge
-                :tone="editorState.connected ? 'success' : 'danger'"
-                :label="editorState.connected ? 'онлайн' : 'нет связи'"
-                dot
-              />
-              <StatusBadge v-if="editorState.readOnly" tone="neutral" label="только чтение" />
-              <StatusBadge
-                :tone="recordingTone[editorState.recordingStatus]"
-                :label="`запись: ${recordingLabel[editorState.recordingStatus]}`"
-              />
-            </template>
-            <span v-if="remaining" class="timer mono">⏱ {{ remaining }}</span>
-            <span class="spacer" />
-            <div class="language-picker">
-              <span class="muted">Язык</span>
-              <BaseSelect
-                v-model="currentLanguageId"
-                class="language-picker__select"
-                placeholder="не выбран"
-                :options="languageOptions"
-                :disabled="!isInterviewer || closed"
-              />
-            </div>
-          </div>
-        </BaseCard>
+        <RoomToolbar
+          v-model:language-id="currentLanguageId"
+          :closed="closed"
+          :connected="editorState.connected"
+          :read-only="editorState.readOnly"
+          :recording-status="editorState.recordingStatus"
+          :remaining="remaining"
+          :language-options="languageOptions"
+          :can-change-language="isInterviewer"
+        />
 
         <BaseCard padding="none" class="editor-card">
           <div ref="editorHost" class="editor" />
@@ -341,57 +272,12 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
           </ul>
         </BaseCard>
 
-        <BaseCard v-if="isInterviewer && !closed" padding="sm" class="stack-sm">
-          <h3>Управление</h3>
-          <div class="row">
-            <BaseInput v-model="extendMinutes" class="extend-input" type="number" min="1" />
-            <span class="muted">мин.</span>
-            <BaseButton
-              size="sm"
-              variant="secondary"
-              :loading="extending"
-              :disabled="!session?.extension?.remainingMinutes"
-              @click="extend"
-            >
-              Продлить
-            </BaseButton>
-          </div>
-          <p v-if="session?.extension" class="muted">
-            Минимум {{ session.extension.minMinutes }} мин., осталось {{ session.extension.remainingMinutes }} мин.
-          </p>
-          <div class="row">
-            <BaseButton size="sm" variant="primary" :loading="updatingStatus" @click="finish('COMPLETED')">
-              Завершить
-            </BaseButton>
-            <BaseButton size="sm" variant="danger" :loading="updatingStatus" @click="finish('CANCELLED')">
-              Отменить
-            </BaseButton>
-          </div>
-
-          <h3 class="controls-subtitle">Приглашённые</h3>
-          <ul class="participants">
-            <li v-for="participant in roster" :key="participant.person.id" class="participant-row">
-              <span>{{ participant.person.name }}</span>
-              <span class="muted">{{ roleLabel[participant.role] }}</span>
-              <span class="spacer" />
-              <BaseButton
-                v-if="participant.role === 'MEMBER'"
-                size="sm"
-                variant="danger"
-                @click="remove(participant.person.id)"
-              >
-                Удалить
-              </BaseButton>
-            </li>
-          </ul>
-          <form class="row" @submit.prevent="inviteId.trim() && invite()">
-            <BaseInput v-model="inviteId" class="invite-input" placeholder="ID сотрудника" mono />
-            <BaseButton size="sm" variant="secondary" type="submit" :loading="inviting" :disabled="!inviteId.trim()">
-              Пригласить
-            </BaseButton>
-          </form>
-          <p class="muted">Демо: dev@demo.local — 00000000-0000-0000-0000-00000000a003</p>
-        </BaseCard>
+        <RoomInterviewerControls
+          v-if="isInterviewer && !closed"
+          :interview-id="interviewId"
+          :session="session"
+          :enabled="stage === 'room' && isInterviewer"
+        />
       </aside>
     </div>
   </div>

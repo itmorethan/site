@@ -1,18 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { ContestAttempt } from '@/features/contests/types'
+import { can, hasRole, ROLES } from '@/app/permissions'
+import { useSession } from '@/features/auth/useSession'
+import { useLanguages } from '@/features/catalogs/queries'
 import CodeEditorField from '@/features/contests/components/CodeEditorField.vue'
-import {
-  BaseButton,
-  BaseCard,
-  BaseModal,
-  BaseSelect,
-  ConfirmModal,
-  EmptyState,
-  StatusBadge,
-  type BadgeTone,
-  type SelectOption,
-} from '@/shared/ui'
+import ContestAttemptBar from '@/features/contests/components/ContestAttemptBar.vue'
+import ContestSubmissionsCard from '@/features/contests/components/ContestSubmissionsCard.vue'
+import ContestTaskStatementCard from '@/features/contests/components/ContestTaskStatementCard.vue'
 import {
   useContest,
   useContestAttempts,
@@ -21,22 +15,23 @@ import {
   useStartContestAttempt,
   useTaskTests,
 } from '@/features/contests/queries'
+import { useCreateSubmission, useSubmissions } from '@/features/contests/submissionsQueries'
+import type { ContestAttempt } from '@/features/contests/types'
 import { formatCountdown, useNow } from '@/shared/composables/useCountdown'
-import { useLanguages } from '@/features/catalogs/queries'
 import { useNotifications } from '@/shared/composables/useNotifications'
-import { useSession } from '@/features/auth/useSession'
-import { useCreateSubmission, useSubmissions, useSubmissionSource } from '@/features/contests/submissionsQueries'
 import { useTheme } from '@/shared/composables/useTheme'
-import { can, hasRole, ROLES } from '@/app/permissions'
-import { getErrorMessage } from '@/shared/utils/errors'
 import {
-  formatDateTime,
-  formatIsoDuration,
-  submissionStatusLabel,
-  submissionStatusTone,
-  submissionVerdictLabel,
-  submissionVerdictTone,
-} from '@/shared/utils/format'
+  BaseButton,
+  BaseCard,
+  BaseSelect,
+  ConfirmModal,
+  EmptyState,
+  StatusBadge,
+  type BadgeTone,
+  type SelectOption,
+} from '@/shared/ui'
+import { getErrorMessage } from '@/shared/utils/errors'
+import { formatDateTime, formatIsoDuration } from '@/shared/utils/format'
 
 const { contestId } = defineProps<{ contestId: string }>()
 
@@ -101,12 +96,11 @@ const errorMessage = computed(() => {
   return err ? getErrorMessage(err, 'Не удалось загрузить контест') : null
 })
 
-const remainingSeconds = computed(() => {
-  if (!activeAttempt.value) return 0
-  return Math.max(0, Math.floor((new Date(activeAttempt.value.expiresAt).getTime() - nowMs.value) / 1000))
+const remainingLabel = computed(() => {
+  if (!activeAttempt.value) return '00:00'
+  const seconds = Math.max(0, Math.floor((new Date(activeAttempt.value.expiresAt).getTime() - nowMs.value) / 1000))
+  return formatCountdown(seconds)
 })
-
-const remainingLabel = computed(() => formatCountdown(remainingSeconds.value))
 
 const canStartAttempt = computed(
   () =>
@@ -153,7 +147,6 @@ const selectedTaskId = ref<string | null>(null)
 const selectedLanguageId = ref('')
 const selectedAttemptId = ref('')
 const sourceCode = ref('')
-const viewedSubmissionId = ref<string | null>(null)
 
 watch(
   () => contestId,
@@ -161,7 +154,6 @@ watch(
     selectedTaskId.value = null
     selectedAttemptId.value = ''
     sourceCode.value = ''
-    viewedSubmissionId.value = null
   },
 )
 
@@ -210,16 +202,6 @@ const submissionsFilter = computed(() => ({
 const submissionsQuery = useSubmissions(submissionsFilter, () => canViewTasks.value && Boolean(selectedTaskId.value))
 const submissions = computed(() => submissionsQuery.data.value?.content ?? [])
 
-const sourceQuery = useSubmissionSource(viewedSubmissionId)
-const sourceLoading = computed(() => sourceQuery.isPending.value)
-const viewedSource = computed(() => sourceQuery.data.value ?? '')
-const sourceModalOpen = computed({
-  get: () => viewedSubmissionId.value !== null,
-  set: (value: boolean) => {
-    if (!value) viewedSubmissionId.value = null
-  },
-})
-
 const createSubmissionMutation = useCreateSubmission()
 const submitting = computed(() => createSubmissionMutation.isPending.value)
 
@@ -265,34 +247,18 @@ async function submitSolution() {
         </div>
       </div>
 
-      <BaseCard v-if="canManageAttempt" class="attempt-bar">
-        <div v-if="activeAttempt" class="attempt-bar__content">
-          <div class="attempt-bar__info">
-            <StatusBadge tone="success" :label="`Попытка #${activeAttempt.attemptNumber} активна`" />
-            <span class="attempt-bar__timer mono">Осталось: {{ remainingLabel }}</span>
-            <span class="muted">до {{ formatDateTime(activeAttempt.expiresAt) }}</span>
-          </div>
-          <BaseButton size="sm" variant="danger" :loading="finishingAttempt" @click="finishModalOpen = true">
-            Завершить попытку
-          </BaseButton>
-        </div>
-
-        <div v-else class="attempt-bar__content">
-          <div class="attempt-bar__info">
-            <span>
-              Использовано попыток: <strong>{{ myAttempts.length }}</strong> из <strong>{{ contest.maxAttempts }}</strong>
-            </span>
-            <StatusBadge
-              v-if="myAttempts.length >= contest.maxAttempts"
-              tone="neutral"
-              label="Попытки исчерпаны"
-            />
-          </div>
-          <BaseButton v-if="canStartAttempt" variant="primary" :loading="startingAttempt" @click="startAttempt">
-            Начать попытку
-          </BaseButton>
-        </div>
-      </BaseCard>
+      <ContestAttemptBar
+        v-if="canManageAttempt"
+        :contest="contest"
+        :active-attempt="activeAttempt"
+        :attempts-count="myAttempts.length"
+        :remaining-label="remainingLabel"
+        :can-start="canStartAttempt"
+        :starting="startingAttempt"
+        :finishing="finishingAttempt"
+        @start="startAttempt"
+        @finish="finishModalOpen = true"
+      />
 
       <EmptyState
         v-if="!canViewTasks && isCandidate"
@@ -335,35 +301,7 @@ async function submitSolution() {
         </BaseCard>
 
         <div v-if="activeTask" class="stack">
-          <BaseCard>
-            <div class="task-header">
-              <h2>{{ activeTask.name }}</h2>
-              <div class="row">
-                <StatusBadge tone="neutral" :label="`Время: ${activeTask.timeLimit} мс`" />
-                <StatusBadge tone="neutral" :label="`Память: ${activeTask.memoryLimit} МБ`" />
-              </div>
-            </div>
-            <p class="task-description">{{ activeTask.description || 'Описание отсутствует.' }}</p>
-
-            <template v-if="openTests.length">
-              <h3 class="tests-title">Примеры тестов</h3>
-              <div class="tests-grid">
-                <div v-for="(test, idx) in openTests" :key="test.id" class="test-box">
-                  <div class="muted">Тест #{{ idx + 1 }}</div>
-                  <div class="test-pair">
-                    <div>
-                      <div class="test-label">Ввод</div>
-                      <pre class="test-pre mono">{{ test.input }}</pre>
-                    </div>
-                    <div>
-                      <div class="test-label">Вывод</div>
-                      <pre class="test-pre mono">{{ test.output }}</pre>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </BaseCard>
+          <ContestTaskStatementCard :task="activeTask" :open-tests="openTests" />
 
           <BaseCard v-if="isCandidate" class="stack">
             <div class="editor-toolbar">
@@ -393,65 +331,12 @@ async function submitSolution() {
             <CodeEditorField v-model="sourceCode" :language="activeLanguage?.name" :dark="isDark" />
           </BaseCard>
 
-          <BaseCard padding="none" class="table-card">
-            <div class="table-card__header">
-              <h2>Посылки</h2>
-              <BaseSelect
-                v-if="attemptFilterOptions.length > 1"
-                v-model="selectedAttemptId"
-                class="attempt-select"
-                placeholder="Все попытки"
-                :options="attemptFilterOptions"
-              />
-            </div>
-            <div v-if="!submissions.length" class="table-card__empty muted">Посылок по этой задаче пока нет.</div>
-            <table v-else>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th v-if="!isCandidate">Кандидат</th>
-                  <th>Язык</th>
-                  <th>Статус / Вердикт</th>
-                  <th>Ресурсы</th>
-                  <th>AI-оценка</th>
-                  <th>Время</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="sub in submissions" :key="sub.id">
-                  <td>{{ sub.attempt }}</td>
-                  <td v-if="!isCandidate">{{ sub.sender.name }}</td>
-                  <td>{{ sub.language.name }} {{ sub.language.version }}</td>
-                  <td>
-                    <StatusBadge
-                      v-if="sub.result?.verdict"
-                      :tone="submissionVerdictTone[sub.result.verdict]"
-                      :label="submissionVerdictLabel[sub.result.verdict]"
-                    />
-                    <StatusBadge
-                      v-else
-                      :tone="submissionStatusTone[sub.status]"
-                      :label="submissionStatusLabel[sub.status]"
-                    />
-                  </td>
-                  <td class="muted">
-                    <template v-if="sub.result?.executionTime != null || sub.result?.memoryUsed != null">
-                      {{ sub.result?.executionTime ?? '—' }} мс · {{ sub.result?.memoryUsed ?? '—' }} КБ
-                    </template>
-                    <template v-else>—</template>
-                  </td>
-                  <td>
-                    <strong>{{ sub.aiScore !== null ? `${sub.aiScore}/100` : '—' }}</strong>
-                  </td>
-                  <td class="muted">{{ formatDateTime(sub.submittedAt) }}</td>
-                  <td>
-                    <BaseButton size="sm" variant="secondary" @click="viewedSubmissionId = sub.id">Код</BaseButton>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </BaseCard>
+          <ContestSubmissionsCard
+            v-model:attempt-id="selectedAttemptId"
+            :submissions="submissions"
+            :show-candidate="!isCandidate"
+            :attempt-options="attemptFilterOptions"
+          />
         </div>
       </div>
 
@@ -493,14 +378,6 @@ async function submitSolution() {
       :loading="finishingAttempt"
       @confirm="confirmFinishAttempt"
     />
-
-    <BaseModal v-model:open="sourceModalOpen" title="Исходный код посылки" size="lg">
-      <p v-if="sourceLoading" class="muted">Загрузка…</p>
-      <pre v-else class="code-preview mono">{{ viewedSource || '(пусто)' }}</pre>
-      <template #footer>
-        <BaseButton variant="secondary" @click="sourceModalOpen = false">Закрыть</BaseButton>
-      </template>
-    </BaseModal>
   </div>
 </template>
 
@@ -514,32 +391,8 @@ async function submitSolution() {
   margin: var(--space-xs) 0 0;
 }
 
-.attempt-bar {
-  margin-bottom: var(--space-l);
-}
-
 .attempts-history {
   margin-top: var(--space-l);
-}
-
-.attempt-bar__content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-m);
-  flex-wrap: wrap;
-}
-
-.attempt-bar__info {
-  display: flex;
-  align-items: center;
-  gap: var(--space-m);
-  flex-wrap: wrap;
-}
-
-.attempt-bar__timer {
-  font-weight: 700;
-  font-size: var(--font-size-m);
 }
 
 .task-tab {
@@ -573,66 +426,6 @@ async function submitSolution() {
   opacity: 0.7;
 }
 
-.task-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-m);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-s);
-}
-
-.task-header h2 {
-  margin: 0;
-}
-
-.task-description {
-  white-space: pre-line;
-}
-
-.tests-title {
-  margin-top: var(--space-l);
-  margin-bottom: var(--space-s);
-}
-
-.tests-grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-s);
-}
-
-.test-box {
-  padding: var(--space-m);
-  border-radius: var(--radius-m);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-}
-
-.test-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-m);
-  margin-top: var(--space-s);
-}
-
-.test-label {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-xs);
-}
-
-.test-pre {
-  margin: 0;
-  padding: var(--space-s);
-  border-radius: var(--radius-s);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  font-size: var(--font-size-s);
-  white-space: pre-wrap;
-  overflow-x: auto;
-}
-
 .editor-toolbar {
   display: flex;
   justify-content: space-between;
@@ -647,10 +440,6 @@ async function submitSolution() {
 
 .lang-select {
   min-width: 200px;
-}
-
-.attempt-select {
-  min-width: 180px;
 }
 
 .table-card {
@@ -668,26 +457,5 @@ async function submitSolution() {
 
 .table-card__header h2 {
   margin: 0;
-}
-
-.table-card__empty {
-  padding: 0 var(--space-l) var(--space-l);
-}
-
-.code-preview {
-  white-space: pre-wrap;
-  margin: 0;
-  padding: var(--space-m);
-  border-radius: var(--radius-m);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-  font-size: var(--font-size-s);
-  overflow-x: auto;
-}
-
-@media (max-width: 720px) {
-  .test-pair {
-    grid-template-columns: 1fr;
-  }
 }
 </style>
