@@ -1,11 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as api from '@/api/analytics'
+import { analyticsKeys } from './queryKeys'
 
-export const analyticsKeys = {
-  hiring: (query: api.HiringAnalyticsQuery) => ['analytics', 'hiring', query] as const,
-  person: (personId: string, query: api.PersonAnalyticsQuery) => ['analytics', 'person', personId, query] as const,
-}
+export { analyticsKeys }
 
 export function useHiringStatistics(query: MaybeRefOrGetter<api.HiringAnalyticsQuery>) {
   return useQuery({

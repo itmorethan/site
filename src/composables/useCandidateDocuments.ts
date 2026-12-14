@@ -3,15 +3,14 @@ import { computed } from 'vue'
 import * as formsApi from '@/api/forms'
 import * as resumesApi from '@/api/resumes'
 import type { ApplicationForm, ApplicationFormPayload, Resume } from '@/api/types'
+import { can } from '@/permissions'
 import { workFormatLabel } from '@/utils/format'
+import { applicationKeys, candidateDocKeys } from './queryKeys'
 import { useSession } from './useSession'
 
 const PAGE_SIZE = 100
 
-export const candidateDocKeys = {
-  resumes: (personId: string) => ['candidate-resumes', personId] as const,
-  forms: (personId: string) => ['candidate-forms', personId] as const,
-}
+export { candidateDocKeys }
 
 export function formatFormTitle(form: ApplicationForm, index: number): string {
   const parts: string[] = []
@@ -25,7 +24,7 @@ export function useCandidateDocuments() {
   const { person } = useSession()
   const queryClient = useQueryClient()
 
-  const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
+  const isCandidate = computed(() => can.isCandidate(person.value))
   const personId = computed(() => person.value?.id ?? '')
 
   const resumesQuery = useQuery({
@@ -50,21 +49,22 @@ export function useCandidateDocuments() {
   const uploadResumeMutation = useMutation({
     mutationFn: (file: File) => resumesApi.uploadResume(file),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-resumes'] })
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.resumesAll })
     },
   })
 
   const updateResumeMutation = useMutation({
     mutationFn: ({ resumeId, file }: { resumeId: string; file: File }) => resumesApi.updateResume(resumeId, file),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-resumes'] })
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.resumesAll })
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
     },
   })
 
   const createFormMutation = useMutation({
     mutationFn: (payload: ApplicationFormPayload) => formsApi.createForm(payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-forms'] })
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.formsAll })
     },
   })
 
@@ -72,7 +72,8 @@ export function useCandidateDocuments() {
     mutationFn: ({ formId, payload }: { formId: string; payload: ApplicationFormPayload }) =>
       formsApi.updateForm(formId, payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['candidate-forms'] })
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.formsAll })
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
     },
   })
 

@@ -2,22 +2,15 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as api from '@/api/vacancies'
 import type { VacancyStatus } from '@/api/types'
-import { applicationKeys } from './useApplications'
+import { applicationKeys, vacancyKeys } from './queryKeys'
 
-export const vacancyKeys = {
-  all: ['vacancies'] as const,
-  list: (filter: api.VacancyFilter) => ['vacancies', 'list', filter] as const,
-  detail: (id: string) => ['vacancies', id] as const,
-  contests: (id: string) => ['vacancies', id, 'contests'] as const,
-  leaderboard: (id: string, filter: api.LeaderboardFilter) => ['vacancies', id, 'leaderboard', filter] as const,
-}
+export { vacancyKeys }
 
 export function useVacancies(filter: MaybeRefOrGetter<api.VacancyFilter>) {
   return useQuery({
     queryKey: computed(() => vacancyKeys.list(toValue(filter))),
     queryFn: ({ signal }) => api.getVacancies(toValue(filter), signal),
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
   })
 }
 
@@ -26,7 +19,6 @@ export function useVacancy(vacancyId: MaybeRefOrGetter<string>) {
     queryKey: computed(() => vacancyKeys.detail(toValue(vacancyId))),
     queryFn: ({ signal }) => api.getVacancy(toValue(vacancyId), signal),
     enabled: computed(() => Boolean(toValue(vacancyId))),
-    staleTime: 30_000,
   })
 }
 

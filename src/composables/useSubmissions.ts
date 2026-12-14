@@ -1,13 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as api from '@/api/submissions'
+import { submissionKeys } from './queryKeys'
 
-export const submissionKeys = {
-  all: ['submissions'] as const,
-  list: (filter: api.SubmissionFilter) => ['submissions', 'list', filter] as const,
-  detail: (id: string) => ['submissions', id] as const,
-  source: (id: string) => ['submissions', id, 'source'] as const,
-}
+export { submissionKeys }
 
 export function useSubmissions(filter: MaybeRefOrGetter<api.SubmissionFilter>, enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery({

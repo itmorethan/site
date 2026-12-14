@@ -3,13 +3,9 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as companiesApi from '@/api/companies'
 import * as languagesApi from '@/api/languages'
 import * as skillsApi from '@/api/skills'
+import { catalogKeys } from './queryKeys'
 
-export const catalogKeys = {
-  skills: ['skills'] as const,
-  companiesAll: ['companies'] as const,
-  companies: (filter?: companiesApi.CompanyFilter) => ['companies', filter ?? {}] as const,
-  languages: ['languages'] as const,
-}
+export { catalogKeys }
 
 export function useSkills() {
   return useQuery({
@@ -23,6 +19,14 @@ export function useCompanies(filter?: MaybeRefOrGetter<companiesApi.CompanyFilte
   return useQuery({
     queryKey: computed(() => catalogKeys.companies(toValue(filter))),
     queryFn: ({ signal }) => companiesApi.getCompanies(toValue(filter), signal),
+    staleTime: 5 * 60_000,
+  })
+}
+
+export function useLanguages() {
+  return useQuery({
+    queryKey: catalogKeys.languages,
+    queryFn: ({ signal }) => languagesApi.getLanguages(signal),
     staleTime: 5 * 60_000,
   })
 }

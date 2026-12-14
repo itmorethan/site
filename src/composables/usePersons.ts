@@ -1,12 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as api from '@/api/persons'
+import { personKeys, teamKeys } from './queryKeys'
 
-export const personKeys = {
-  all: ['persons'] as const,
-  list: (filter: api.PersonFilter) => ['persons', 'list', filter] as const,
-  detail: (id: string) => ['persons', id] as const,
-}
+export { personKeys }
 
 export function usePersons(filter: MaybeRefOrGetter<api.PersonFilter>, enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery({
@@ -14,7 +11,6 @@ export function usePersons(filter: MaybeRefOrGetter<api.PersonFilter>, enabled: 
     queryFn: ({ signal }) => api.getPersons(toValue(filter), signal),
     enabled: computed(() => Boolean(toValue(enabled))),
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
   })
 }
 
@@ -24,7 +20,7 @@ export function useCreatePerson() {
     mutationFn: (payload: api.PersonCreatePayload) => api.createPerson(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: personKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['teams'] })
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all })
     },
   })
 }
@@ -36,7 +32,7 @@ export function useUpdatePerson() {
       api.updatePerson(personId, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: personKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['teams'] })
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all })
     },
   })
 }
@@ -47,7 +43,7 @@ export function useDeletePerson() {
     mutationFn: (personId: string) => api.deletePerson(personId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: personKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['teams'] })
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all })
     },
   })
 }
@@ -58,7 +54,7 @@ export function useDismissPerson() {
     mutationFn: (personId: string) => api.dismissPerson(personId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: personKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['teams'] })
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all })
     },
   })
 }

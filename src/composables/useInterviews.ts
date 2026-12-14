@@ -2,21 +2,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as api from '@/api/interviews'
 import type { Interview } from '@/api/types'
+import { applicationKeys, interviewKeys } from './queryKeys'
 
-export const interviewKeys = {
-  all: ['interviews'] as const,
-  detail: (id: string) => ['interviews', id] as const,
-  participants: (id: string) => ['interviews', id, 'participants'] as const,
-  code: (id: string) => ['interviews', id, 'code'] as const,
-  feedback: (id: string) => ['interviews', id, 'feedback'] as const,
-  languages: ['languages'] as const,
-}
+export { interviewKeys }
 
 export function useInterviews() {
   return useQuery({
     queryKey: interviewKeys.all,
     queryFn: ({ signal }) => api.getInterviews(signal).then((page) => page.content),
-    staleTime: 30_000,
   })
 }
 
@@ -28,15 +21,6 @@ export function useInterview(interviewId: MaybeRefOrGetter<string>) {
     initialData: () =>
       queryClient.getQueryData<Interview[]>(interviewKeys.all)?.find((item) => item.id === toValue(interviewId)),
     initialDataUpdatedAt: () => queryClient.getQueryState(interviewKeys.all)?.dataUpdatedAt,
-    staleTime: 30_000,
-  })
-}
-
-export function useLanguages() {
-  return useQuery({
-    queryKey: interviewKeys.languages,
-    queryFn: ({ signal }) => api.getLanguages(signal),
-    staleTime: 60_000,
   })
 }
 
@@ -115,7 +99,7 @@ export function useScheduleInterview() {
     onSuccess: (created) => {
       queryClient.setQueryData(interviewKeys.detail(created.id), created)
       void queryClient.invalidateQueries({ queryKey: interviewKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['applications'] })
+      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
     },
   })
 }
@@ -125,7 +109,6 @@ export function useInterviewFeedback(interviewId: MaybeRefOrGetter<string | null
     queryKey: computed(() => interviewKeys.feedback(toValue(interviewId) ?? '')),
     queryFn: ({ signal }) => api.getInterviewFeedback(toValue(interviewId)!, signal),
     enabled: computed(() => Boolean(toValue(interviewId))),
-    staleTime: 30_000,
   })
 }
 

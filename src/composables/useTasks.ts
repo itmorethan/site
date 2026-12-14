@@ -1,20 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as api from '@/api/tasks'
+import { taskKeys } from './queryKeys'
 
-export const taskKeys = {
-  all: ['tasks'] as const,
-  list: (filter: api.TaskFilter) => ['tasks', 'list', filter] as const,
-  detail: (id: string) => ['tasks', id] as const,
-  tests: (id: string) => ['tasks', id, 'tests'] as const,
-}
+export { taskKeys }
 
 export function useTasks(filter: MaybeRefOrGetter<api.TaskFilter>) {
   return useQuery({
     queryKey: computed(() => taskKeys.list(toValue(filter))),
     queryFn: ({ signal }) => api.getTasks(toValue(filter), signal),
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
   })
 }
 
@@ -23,7 +18,6 @@ export function useTask(taskId: MaybeRefOrGetter<string>) {
     queryKey: computed(() => taskKeys.detail(toValue(taskId))),
     queryFn: ({ signal }) => api.getTask(toValue(taskId), signal),
     enabled: computed(() => Boolean(toValue(taskId))),
-    staleTime: 30_000,
   })
 }
 
@@ -32,7 +26,6 @@ export function useTaskTestsList(taskId: MaybeRefOrGetter<string>) {
     queryKey: computed(() => taskKeys.tests(toValue(taskId))),
     queryFn: ({ signal }) => api.getTaskTests(toValue(taskId), signal),
     enabled: computed(() => Boolean(toValue(taskId))),
-    staleTime: 30_000,
   })
 }
 

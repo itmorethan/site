@@ -6,13 +6,13 @@ import { connect as connectInterview } from '@/api/interviews'
 import type { LiveSession } from '@/api/types'
 import VideoTile from '@/components/VideoTile.vue'
 import { BaseButton, BaseCard, BaseInput, BaseSelect, StatusBadge, type SelectOption } from '@/components/ui'
+import { useLanguages } from '@/composables/useCatalogs'
 import { formatCountdown, useNow } from '@/composables/useCountdown'
 import {
   useExtendInterview,
   useInterview,
   useInvalidateInterview,
   useInviteParticipant,
-  useLanguages,
   useParticipants,
   useRemoveParticipant,
   useUpdateInterviewStatus,

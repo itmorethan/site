@@ -22,7 +22,7 @@ import {
   useTaskTests,
 } from '@/composables/useContests'
 import { formatCountdown, useNow } from '@/composables/useCountdown'
-import { useLanguages } from '@/composables/useInterviews'
+import { useLanguages } from '@/composables/useCatalogs'
 import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
 import { useCreateSubmission, useSubmissions, useSubmissionSource } from '@/composables/useSubmissions'

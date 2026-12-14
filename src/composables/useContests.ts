@@ -2,16 +2,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as contestsApi from '@/api/contests'
 import * as tasksApi from '@/api/tasks'
+import { contestKeys, taskKeys } from './queryKeys'
 
-export const contestKeys = {
-  all: ['contests'] as const,
-  list: (filter: contestsApi.ContestFilter) => ['contests', 'list', filter] as const,
-  detail: (id: string) => ['contests', id] as const,
-  tasks: (id: string) => ['contests', id, 'tasks'] as const,
-  attempts: (id: string, personId?: string) => ['contests', id, 'attempts', personId ?? ''] as const,
-  task: (id: string) => ['tasks', id] as const,
-  taskTests: (id: string) => ['tasks', id, 'tests'] as const,
-}
+export { contestKeys }
 
 export function useContests(filter: MaybeRefOrGetter<contestsApi.ContestFilter>, enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery({
@@ -19,7 +12,6 @@ export function useContests(filter: MaybeRefOrGetter<contestsApi.ContestFilter>,
     queryFn: ({ signal }) => contestsApi.getContests(toValue(filter), signal),
     enabled: computed(() => Boolean(toValue(enabled))),
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
   })
 }
 
@@ -28,7 +20,6 @@ export function useContest(contestId: MaybeRefOrGetter<string>) {
     queryKey: computed(() => contestKeys.detail(toValue(contestId))),
     queryFn: ({ signal }) => contestsApi.getContest(toValue(contestId), signal),
     enabled: computed(() => Boolean(toValue(contestId))),
-    staleTime: 30_000,
   })
 }
 
@@ -62,7 +53,7 @@ export function useStartContestAttempt(contestId: MaybeRefOrGetter<string>) {
   return useMutation({
     mutationFn: () => contestsApi.startContestAttempt(toValue(contestId)),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['contests', toValue(contestId), 'attempts'] })
+      void queryClient.invalidateQueries({ queryKey: contestKeys.attemptsAll(toValue(contestId)) })
       void queryClient.invalidateQueries({ queryKey: contestKeys.tasks(toValue(contestId)) })
     },
   })
@@ -73,14 +64,14 @@ export function useFinishContestAttempt(contestId: MaybeRefOrGetter<string>) {
   return useMutation({
     mutationFn: (attemptId: string) => contestsApi.finishContestAttempt(toValue(contestId), attemptId),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['contests', toValue(contestId), 'attempts'] })
+      void queryClient.invalidateQueries({ queryKey: contestKeys.attemptsAll(toValue(contestId)) })
     },
   })
 }
 
 export function useTaskDetail(taskId: MaybeRefOrGetter<string | null>) {
   return useQuery({
-    queryKey: computed(() => contestKeys.task(toValue(taskId) ?? '')),
+    queryKey: computed(() => taskKeys.detail(toValue(taskId) ?? '')),
     queryFn: ({ signal }) => tasksApi.getTask(toValue(taskId)!, signal),
     enabled: computed(() => Boolean(toValue(taskId))),
     staleTime: 60_000,
@@ -92,7 +83,7 @@ export function useTaskTests(
   enabled: MaybeRefOrGetter<boolean> = true,
 ) {
   return useQuery({
-    queryKey: computed(() => contestKeys.taskTests(toValue(taskId) ?? '')),
+    queryKey: computed(() => taskKeys.tests(toValue(taskId) ?? '')),
     queryFn: ({ signal }) => tasksApi.getTaskTests(toValue(taskId)!, signal),
     enabled: computed(() => Boolean(toValue(taskId)) && Boolean(toValue(enabled))),
     staleTime: 60_000,

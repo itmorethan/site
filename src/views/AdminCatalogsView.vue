@@ -11,12 +11,12 @@ import {
   useDeleteCompany,
   useDeleteLanguage,
   useDeleteSkill,
+  useLanguages,
   useSkills,
   useUpdateCompany,
   useUpdateLanguage,
   useUpdateSkill,
 } from '@/composables/useCatalogs'
-import { useLanguages } from '@/composables/useInterviews'
 import { useNotifications } from '@/composables/useNotifications'
 import { formatDate } from '@/utils/format'
 

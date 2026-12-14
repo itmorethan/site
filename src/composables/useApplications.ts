@@ -4,14 +4,9 @@ import * as applicationsApi from '@/api/applications'
 import * as formsApi from '@/api/forms'
 import * as resumesApi from '@/api/resumes'
 import type { ApplicationFormPayload, ApplicationStatus, ScoreMetrics } from '@/api/types'
+import { applicationKeys, candidateDocKeys, personKeys, teamKeys, vacancyKeys } from './queryKeys'
 
-export const applicationKeys = {
-  all: ['applications'] as const,
-  list: (filter: applicationsApi.ApplicationFilter) => ['applications', 'list', filter] as const,
-  detail: (id: string) => ['applications', id] as const,
-  score: (id: string) => ['applications', id, 'score'] as const,
-  reviews: (id: string) => ['applications', id, 'responses'] as const,
-}
+export { applicationKeys }
 
 export function useApplications(
   filter: MaybeRefOrGetter<applicationsApi.ApplicationFilter>,
@@ -22,7 +17,6 @@ export function useApplications(
     queryFn: ({ signal }) => applicationsApi.getApplications(toValue(filter), signal),
     enabled: computed(() => Boolean(toValue(enabled))),
     placeholderData: keepPreviousData,
-    staleTime: 30_000,
   })
 }
 
@@ -31,7 +25,6 @@ export function useApplication(applicationId: MaybeRefOrGetter<string>) {
     queryKey: computed(() => applicationKeys.detail(toValue(applicationId))),
     queryFn: ({ signal }) => applicationsApi.getApplication(toValue(applicationId), signal),
     enabled: computed(() => Boolean(toValue(applicationId))),
-    staleTime: 30_000,
   })
 }
 
@@ -40,7 +33,6 @@ export function useApplicationScore(applicationId: MaybeRefOrGetter<string>, ena
     queryKey: computed(() => applicationKeys.score(toValue(applicationId))),
     queryFn: ({ signal }) => applicationsApi.getApplicationScore(toValue(applicationId), signal),
     enabled: computed(() => Boolean(toValue(applicationId)) && Boolean(toValue(enabled))),
-    staleTime: 30_000,
   })
 }
 
@@ -49,7 +41,6 @@ export function useApplicationReviews(applicationId: MaybeRefOrGetter<string>, e
     queryKey: computed(() => applicationKeys.reviews(toValue(applicationId))),
     queryFn: ({ signal }) => applicationsApi.getApplicationReviews(toValue(applicationId), signal),
     enabled: computed(() => Boolean(toValue(applicationId)) && Boolean(toValue(enabled))),
-    staleTime: 30_000,
   })
 }
 
@@ -95,9 +86,9 @@ export function useHireCandidate(applicationId: MaybeRefOrGetter<string>) {
       const id = toValue(applicationId)
       void queryClient.invalidateQueries({ queryKey: applicationKeys.detail(id) })
       void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
-      void queryClient.invalidateQueries({ queryKey: ['vacancies'] })
-      void queryClient.invalidateQueries({ queryKey: ['teams'] })
-      void queryClient.invalidateQueries({ queryKey: ['persons'] })
+      void queryClient.invalidateQueries({ queryKey: vacancyKeys.all })
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all })
+      void queryClient.invalidateQueries({ queryKey: personKeys.all })
     },
   })
 }
@@ -141,8 +132,12 @@ export function useDeleteApplicationReview(applicationId: MaybeRefOrGetter<strin
 }
 
 export function useUploadResume() {
+  const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (file: File) => resumesApi.uploadResume(file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.resumesAll })
+    },
   })
 }
 
@@ -155,6 +150,7 @@ export function useUpdateResume(applicationId?: MaybeRefOrGetter<string>) {
         void queryClient.invalidateQueries({ queryKey: applicationKeys.detail(toValue(applicationId)) })
       }
       void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.resumesAll })
     },
   })
 }
@@ -168,6 +164,7 @@ export function useUpdateForm(applicationId?: MaybeRefOrGetter<string>) {
         void queryClient.invalidateQueries({ queryKey: applicationKeys.detail(toValue(applicationId)) })
       }
       void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.formsAll })
     },
   })
 }
