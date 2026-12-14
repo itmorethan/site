@@ -1,23 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ApiError } from '@/api/http'
 import type { Role } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import { BaseButton, BaseCard, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
+import { useNotifications } from '@/composables/useNotifications'
 import { usePersons } from '@/composables/usePersons'
 import { useSession } from '@/composables/useSession'
 import { useAddTeamMember, useRemoveTeamMember, useTeam, useTeamMembers } from '@/composables/useTeams'
 import { roleDisplayLabel } from '@/navigation'
+import { can } from '@/permissions'
+import { getErrorMessage } from '@/utils/errors'
 
 const { teamId } = defineProps<{ teamId: string }>()
 
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show, notifyError } = useNotifications()
 
-const canViewMembers = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
-const canManageMembers = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
-const canViewAnalytics = computed(() => ['TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
+const canViewMembers = computed(() => can.viewTeamMembers(person.value))
+const canManageMembers = computed(() => can.manageTeams(person.value))
+const canViewAnalytics = computed(() => can.viewPersonAnalytics(person.value))
 
 const roleFilter = ref<Role | ''>('')
 const selectedPersonId = ref('')
@@ -35,8 +35,7 @@ const loading = computed(() => teamQuery.isPending.value)
 const adding = computed(() => addMutation.isPending.value)
 const errorMessage = computed(() => {
   const err = teamQuery.error.value
-  if (!err) return null
-  return err instanceof ApiError ? err.message : 'Не удалось загрузить команду'
+  return err ? getErrorMessage(err, 'Не удалось загрузить команду') : null
 })
 
 const memberIds = computed(() => new Set(members.value.map((m) => m.id)))
@@ -64,7 +63,7 @@ async function addMember() {
     selectedPersonId.value = ''
     show('success', 'Участник добавлен в команду')
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось добавить участника')
+    notifyError(e, 'Не удалось добавить участника')
   }
 }
 
@@ -73,7 +72,7 @@ async function removeMember(personId: string) {
     await removeMutation.mutateAsync(personId)
     show('success', 'Участник исключён из команды')
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось исключить участника')
+    notifyError(e, 'Не удалось исключить участника')
   }
 }
 </script>
@@ -83,8 +82,6 @@ async function removeMember(personId: string) {
     <div class="back-link">
       <RouterLink :to="{ name: 'teams' }">← Все команды</RouterLink>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="errorMessage" tone="danger" title="Не удалось открыть команду" :description="errorMessage" />
     <EmptyState v-else-if="loading" title="Загрузка команды…" />

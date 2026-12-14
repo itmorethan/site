@@ -2,16 +2,15 @@
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Application, ScoreMetrics } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import ScoreMetricsForm from '@/components/ScoreMetricsForm.vue'
 import { BaseButton, BaseCard, EmptyState, SkillTag, StatusBadge } from '@/components/ui'
 import { useCreateApplicationReview, useTakeNextApplication } from '@/composables/useApplications'
-import { useBanners } from '@/composables/useBanners'
 import { useSkills } from '@/composables/useCatalogs'
+import { useNotifications } from '@/composables/useNotifications'
 import { useVacancy } from '@/composables/useVacancies'
 import { applicationStatusLabel, applicationStatusTone, formatSalary, workFormatLabel } from '@/utils/format'
 
-const { banners, show, dismiss } = useBanners()
+const { show, notifyError } = useNotifications()
 const skillsQuery = useSkills()
 const skillMap = computed(() => new Map((skillsQuery.data.value ?? []).map((s) => [s.id, s.name])))
 
@@ -42,7 +41,7 @@ async function takeNext() {
       currentApp.value = null
       queueEmpty.value = true
     } else {
-      show('danger', e instanceof ApiError ? e.message : 'Не удалось получить заявку из очереди')
+      notifyError(e, 'Не удалось получить заявку из очереди')
     }
   }
 }
@@ -54,7 +53,7 @@ async function submitReview(metrics: ScoreMetrics) {
     show('success', `Оценка по отклику #${currentApp.value.id.slice(0, 8)} сохранена`)
     currentApp.value = null
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось сохранить оценку')
+    notifyError(e, 'Не удалось сохранить оценку')
   }
 }
 </script>
@@ -70,8 +69,6 @@ async function submitReview(metrics: ScoreMetrics) {
         {{ currentApp ? 'Взять следующую заявку' : 'Взять заявку из очереди' }}
       </BaseButton>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState
       v-if="queueEmpty"

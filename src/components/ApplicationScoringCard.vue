@@ -12,6 +12,7 @@ import {
   useUpdateApplicationReview,
 } from '@/composables/useApplications'
 import { useSession } from '@/composables/useSession'
+import { can } from '@/permissions'
 
 const METRIC_LABELS: { key: keyof ScoreMetrics; label: string }[] = [
   { key: 'motivation', label: 'Мотивация' },
@@ -29,8 +30,8 @@ const emit = defineEmits<{
 }>()
 
 const { person } = useSession()
-const isHr = computed(() => person.value?.role === 'HR')
-const canDelete = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
+const isHr = computed(() => can.isHr(person.value))
+const canDelete = computed(() => can.deleteApplicationReview(person.value))
 
 const scoreQuery = useApplicationScore(() => applicationId)
 const reviewsQuery = useApplicationReviews(() => applicationId)

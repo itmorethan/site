@@ -47,7 +47,3 @@ export function statusTone(interview: Interview): BadgeTone {
   if (interview.status === 'CANCELLED') return 'danger'
   return interview.endedAt ? 'warning' : 'info'
 }
-
-export function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
-}

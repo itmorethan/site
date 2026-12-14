@@ -2,9 +2,7 @@
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Company, Language, Skill } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import { BaseButton, BaseCard, BaseInput, BaseModal, BaseTextarea, ConfirmModal, EmptyState } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import {
   useCompanies,
   useCreateCompany,
@@ -19,13 +17,14 @@ import {
   useUpdateSkill,
 } from '@/composables/useCatalogs'
 import { useLanguages } from '@/composables/useInterviews'
+import { useNotifications } from '@/composables/useNotifications'
 import { formatDate } from '@/utils/format'
 
 const { tab = 'companies' } = defineProps<{
   tab?: 'companies' | 'skills' | 'languages'
 }>()
 
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 
 const companiesQuery = useCompanies({ size: 100, sort: 'name', order: 'asc' })
 const skillsQuery = useSkills()
@@ -252,7 +251,6 @@ async function confirmDeleteLanguage() {
       </RouterLink>
     </nav>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <template v-if="tab === 'companies'">
       <EmptyState v-if="!companies.length" title="Компаний пока нет" />

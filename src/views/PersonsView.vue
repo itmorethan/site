@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Person, Role } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import {
   BaseButton,
   BaseCard,
@@ -15,20 +14,21 @@ import {
   StatusBadge,
   type SelectOption,
 } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useCompanies } from '@/composables/useCatalogs'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
+import { useNotifications } from '@/composables/useNotifications'
 import { useCreatePerson, useDeletePerson, useDismissPerson, usePersons, useUpdatePerson } from '@/composables/usePersons'
 import { useSession } from '@/composables/useSession'
 import { useTeams } from '@/composables/useTeams'
 import { roleDisplayLabel } from '@/navigation'
+import { can } from '@/permissions'
 
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 
-const canManage = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
-const isAdmin = computed(() => person.value?.role === 'ADMIN')
-const canViewAnalytics = computed(() => ['TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
+const canManage = computed(() => can.managePersons(person.value))
+const isAdmin = computed(() => can.isAdmin(person.value))
+const canViewAnalytics = computed(() => can.viewPersonAnalytics(person.value))
 
 const searchDraft = ref('')
 const roleFilter = ref<Role | ''>('')
@@ -244,7 +244,6 @@ async function confirmDelete() {
       <BaseButton v-if="canManage" variant="primary" @click="openCreate">Добавить сотрудника</BaseButton>
     </div>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <form class="search-bar" @submit.prevent="applySearch">
       <BaseInput v-model="searchDraft" class="search-bar__input" type="search" placeholder="Поиск по имени или email" />

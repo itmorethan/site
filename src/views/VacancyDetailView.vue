@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import type { VacancyStatus } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import {
   BaseButton,
   BaseCard,
@@ -14,8 +13,8 @@ import {
   StatusBadge,
   type SelectOption,
 } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useContests } from '@/composables/useContests'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
 import {
   useAttachContestToVacancy,
@@ -25,6 +24,7 @@ import {
   useVacancy,
   useVacancyContests,
 } from '@/composables/useVacancies'
+import { can, hasRole, ROLES } from '@/permissions'
 import {
   formatDate,
   formatIsoDuration,
@@ -38,7 +38,7 @@ const { vacancyId } = defineProps<{ vacancyId: string }>()
 const route = useRoute()
 const router = useRouter()
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 
 const vacancyQuery = useVacancy(() => vacancyId)
 const contestsQuery = useVacancyContests(() => vacancyId)
@@ -54,7 +54,7 @@ const deleting = computed(() => deleteMutation.isPending.value)
 const updatingStatus = computed(() => statusMutation.isPending.value)
 const attachingContest = computed(() => attachContestMutation.isPending.value)
 
-const isTeamLead = computed(() => person.value?.role === 'TEAM_LEAD')
+const isTeamLead = computed(() => can.isTeamLead(person.value))
 const isOwnTeamVacancy = computed(
   () => isTeamLead.value && Boolean(vacancy.value && person.value?.team?.id === vacancy.value.team.id),
 )
@@ -62,10 +62,11 @@ const canManageContests = computed(
   () => isOwnTeamVacancy.value && (vacancy.value?.status === 'DRAFT' || vacancy.value?.status === 'OPEN'),
 )
 const canChangeStatus = computed(
-  () => person.value?.role === 'HR' || isOwnTeamVacancy.value,
+  () => can.isHr(person.value) || isOwnTeamVacancy.value,
 )
-const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
-const canViewLeaderboard = computed(() => ['TEAM_LEAD', 'HR', 'ADMIN'].includes(person.value?.role ?? ''))
+const isStaff = computed(() => can.isStaff(person.value))
+const canViewLeaderboard = computed(() => can.viewVacancyLeaderboard(person.value))
+const canOpenContest = computed(() => hasRole(person.value, ROLES.APPLICATIONS))
 
 const allContestsQuery = useContests(
   () => ({ size: 100, companyId: vacancy.value?.company.id }),
@@ -152,7 +153,6 @@ async function detachContest(contestId: string) {
       <RouterLink :to="{ name: 'vacancies' }">← Все вакансии</RouterLink>
     </div>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="errorMessage" tone="danger" title="Не удалось открыть вакансию" :description="errorMessage">
       <template #actions>
@@ -270,7 +270,7 @@ async function detachContest(contestId: string) {
             </div>
             <div class="row">
               <BaseButton
-                v-if="person && ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.role)"
+                v-if="canOpenContest"
                 size="sm"
                 variant="secondary"
                 :to="{ name: 'contest-solve', params: { contestId: contest.id } }"

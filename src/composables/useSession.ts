@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import * as auth from '@/api/auth'
 import { queryClient } from '@/api/queryClient'
 import type { Person } from '@/api/types'
+import { useNotifications } from './useNotifications'
 
 const person = ref<Person | null>(null)
 let loaded: Promise<void> | null = null
@@ -41,6 +42,7 @@ export function useSession() {
     person.value = null
     loaded = Promise.resolve()
     queryClient.clear()
+    useNotifications().clear()
   }
 
   async function logout(): Promise<void> {

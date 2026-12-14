@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { connect as connectInterview } from '@/api/interviews'
 import type { LiveSession } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import VideoTile from '@/components/VideoTile.vue'
 import { BaseButton, BaseCard, BaseInput, BaseSelect, StatusBadge, type SelectOption } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
+import { formatCountdown, useNow } from '@/composables/useCountdown'
 import {
   useExtendInterview,
   useInterview,
@@ -18,12 +17,15 @@ import {
   useRemoveParticipant,
   useUpdateInterviewStatus,
 } from '@/composables/useInterviews'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
 import { useTheme } from '@/composables/useTheme'
-import { closedLabel, formatDateTime, recordingLabel, recordingTone, roleLabel } from '@/livecoding/labels'
+import { closedLabel, recordingLabel, recordingTone, roleLabel } from '@/livecoding/labels'
 import type { ServerMessage } from '@/livecoding/protocol'
 import { useLiveEditor } from '@/livecoding/useLiveEditor'
 import { requestDevices, useMediaRoom } from '@/livecoding/useMediaRoom'
+import { getErrorMessage } from '@/utils/errors'
+import { formatDateTime } from '@/utils/format'
 
 const { interviewId } = defineProps<{ interviewId: string }>()
 
@@ -32,7 +34,7 @@ type Stage = 'lobby' | 'connecting' | 'too-early' | 'room' | 'error'
 const router = useRouter()
 const { person } = useSession()
 const { isDark } = useTheme()
-const { banners, show, dismiss } = useBanners()
+const { show, notifyError } = useNotifications()
 const { tiles, connected: mediaConnected, connect: connectMedia, disconnect: disconnectMedia, setCamera, setMicrophone } = useMediaRoom()
 const invalidateInterview = useInvalidateInterview()
 
@@ -41,7 +43,7 @@ const stageError = ref<string | null>(null)
 const opensAt = ref<string | null>(null)
 const session = shallowRef<LiveSession | null>(null)
 const editorHost = useTemplateRef<HTMLElement>('editorHost')
-const now = ref(Date.now())
+const { nowMs: now } = useNow()
 const camera = ref(true)
 const microphone = ref(true)
 
@@ -85,7 +87,7 @@ watch(
   (err) => {
     if (err && !interview.value && stage.value === 'lobby') {
       stage.value = 'error'
-      stageError.value = err instanceof ApiError ? err.message : 'Не удалось загрузить интервью'
+      stageError.value = getErrorMessage(err, 'Не удалось загрузить интервью')
     }
   },
   { immediate: true },
@@ -93,12 +95,9 @@ watch(
 
 watch(participantsQuery.error, (err) => {
   if (err) {
-    show('danger', err instanceof ApiError ? err.message : String(err))
+    notifyError(err, String(err))
   }
 })
-
-const clock = setInterval(() => (now.value = Date.now()), 1000)
-onBeforeUnmount(() => clearInterval(clock))
 
 const closed = computed(() => !!editorState.closedReason || editorState.closeCode != null)
 
@@ -107,8 +106,7 @@ const remaining = computed(() => {
   const endsAt = editorState.endsAt ?? session.value?.endsAt
   if (!endsAt) return null
   const seconds = Math.max(0, Math.floor((new Date(endsAt).getTime() - now.value) / 1000))
-  const minutes = Math.floor(seconds / 60)
-  return `${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+  return formatCountdown(seconds)
 })
 
 const currentLanguageId = computed({
@@ -216,7 +214,7 @@ async function run(action: () => Promise<unknown>, success?: string) {
     await action()
     if (success) show('success', success)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : String(e))
+    notifyError(e, String(e))
   }
 }
 
@@ -243,8 +241,6 @@ const remove = (personId: string) => run(() => removeMutation.mutateAsync(person
         </p>
       </div>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <BaseCard v-if="stage === 'lobby' || stage === 'connecting'" class="lobby">
       <h2>Подключение к интервью</h2>

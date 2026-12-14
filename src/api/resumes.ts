@@ -1,5 +1,10 @@
 import { request } from './http'
-import type { Resume } from './types'
+import type { Page, Resume } from './types'
+
+export interface ResumeListParams {
+  page?: number
+  size?: number
+}
 
 const base = (resumeId: string) => `/api/resumes/${encodeURIComponent(resumeId)}`
 
@@ -8,6 +13,9 @@ function toFormData(file: File): FormData {
   data.append('file', file)
   return data
 }
+
+export const getResumes = (params?: ResumeListParams, signal?: AbortSignal) =>
+  request<Page<Resume>>('/api/resumes', { query: { ...params }, signal })
 
 export const uploadResume = (file: File) => request<Resume>('/api/resumes', { method: 'POST', body: toFormData(file) })
 

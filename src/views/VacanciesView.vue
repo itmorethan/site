@@ -18,6 +18,7 @@ import { useCompanies, useSkills } from '@/composables/useCatalogs'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useSession } from '@/composables/useSession'
 import { useVacancies } from '@/composables/useVacancies'
+import { can } from '@/permissions'
 import { formatDate, formatSalary, vacancyStatusLabel, vacancyStatusTone } from '@/utils/format'
 
 const { person } = useSession()
@@ -41,7 +42,7 @@ const { value: debouncedMinSalary, flush: flushMinSalary } = useDebouncedRef(min
   page.value = 0
 })
 
-const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
+const isStaff = computed(() => can.isStaff(person.value))
 
 const filter = computed<VacancyFilter>(() => {
   const [sort, order] = sortOption.value.split(':') as [string, SortDirection]

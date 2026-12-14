@@ -4,8 +4,10 @@ import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { BaseButton, BaseCard, BaseInput } from '@/components/ui'
+import { useFormErrors } from '@/composables/useFormErrors'
 import { useSession } from '@/composables/useSession'
 import { homeRoute } from '@/navigation'
+import { getErrorMessage } from '@/utils/errors'
 
 const { person, register } = useSession()
 const router = useRouter()
@@ -16,7 +18,8 @@ const password = ref('')
 const confirmPassword = ref('')
 const touched = ref(false)
 const error = ref<string | null>(null)
-const serverFieldErrors = ref<Record<string, string>>({})
+const formErrors = useFormErrors()
+const serverFieldErrors = formErrors.errors
 const loading = ref(false)
 
 const nameError = computed(() => {
@@ -43,7 +46,7 @@ const confirmError = computed(() => (confirmPassword.value === password.value ? 
 
 async function submit() {
   touched.value = true
-  serverFieldErrors.value = {}
+  formErrors.clear()
   error.value = null
   if (nameError.value || emailError.value || passwordError.value || confirmError.value) return
 
@@ -52,16 +55,11 @@ async function submit() {
     await register(name.value.trim(), email.value.trim(), password.value)
     await router.replace(homeRoute(person.value?.role))
   } catch (e) {
-    if (e instanceof ApiError) {
-      if (e.fieldErrors.length) {
-        const mapped: Record<string, string> = {}
-        for (const item of e.fieldErrors) mapped[item.field] = item.message
-        serverFieldErrors.value = mapped
-      }
-      error.value = e.status === 409 ? 'Пользователь с такой почтой уже существует' : e.message
-    } else {
-      error.value = 'Не удалось зарегистрироваться'
-    }
+    formErrors.applyApiError(e)
+    error.value =
+      e instanceof ApiError && e.status === 409
+        ? 'Пользователь с такой почтой уже существует'
+        : getErrorMessage(e, 'Не удалось зарегистрироваться')
   } finally {
     loading.value = false
   }

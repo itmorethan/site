@@ -1,35 +1,34 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ApiError } from '@/api/http'
 import { downloadResume } from '@/api/resumes'
 import type { ApplicationForm, ApplicationFormPayload, Resume } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import CandidateFormModal from '@/components/CandidateFormModal.vue'
 import { BaseButton, BaseCard, BaseInput, ConfirmModal, EmptyState, SkillTag, StatusBadge } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { formatFormTitle, useCandidateDocuments } from '@/composables/useCandidateDocuments'
 import { useSkills } from '@/composables/useCatalogs'
+import { useFormErrors } from '@/composables/useFormErrors'
+import { useNotifications } from '@/composables/useNotifications'
 import { useChangePassword, useDeleteAccount, useUpdateProfile } from '@/composables/useProfile'
 import { useSession } from '@/composables/useSession'
 import { roleDisplayLabel } from '@/navigation'
+import { can } from '@/permissions'
+import { downloadBlob } from '@/utils/download'
 import { workFormatLabel } from '@/utils/format'
+import { fileExtension, validateResumeFile } from '@/utils/resume'
 
 type ProfileTab = 'profile' | 'resumes' | 'forms'
-
-const MAX_RESUME_BYTES = 5 * 1024 * 1024
-const ALLOWED_EXTENSIONS = /\.(pdf|png|jpe?g|docx)$/i
 
 const route = useRoute()
 const router = useRouter()
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show, notifyError } = useNotifications()
 
 const updateProfileMutation = useUpdateProfile()
 const changePasswordMutation = useChangePassword()
 const deleteAccountMutation = useDeleteAccount()
 
-const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
+const isCandidate = computed(() => can.isCandidate(person.value))
 const skillsQuery = useSkills()
 const skills = computed(() => skillsQuery.data.value ?? [])
 const skillsById = computed(() => new Map(skills.value.map((s) => [s.id, s])))
@@ -59,13 +58,15 @@ const name = ref('')
 const email = ref('')
 const githubUsername = ref('')
 const profileTouched = ref(false)
-const profileServerErrors = ref<Record<string, string>>({})
+const profileFormErrors = useFormErrors()
+const profileServerErrors = profileFormErrors.errors
 
 const currentPassword = ref('')
 const newPassword = ref('')
 const confirmPassword = ref('')
 const passwordTouched = ref(false)
-const passwordServerErrors = ref<Record<string, string>>({})
+const passwordFormErrors = useFormErrors()
+const passwordServerErrors = passwordFormErrors.errors
 
 const deleteModalOpen = ref(false)
 
@@ -89,8 +90,8 @@ watch(
 const savingProfile = computed(() => updateProfileMutation.isPending.value)
 const savingPassword = computed(() => changePasswordMutation.isPending.value)
 const deleting = computed(() => deleteAccountMutation.isPending.value)
-const showGithubField = computed(() => ['DEVELOPER', 'TEAM_LEAD'].includes(person.value?.role ?? ''))
-const canDeleteAccount = computed(() => person.value?.role !== 'ADMIN')
+const showGithubField = computed(() => can.editGithubUsername(person.value))
+const canDeleteAccount = computed(() => can.deleteOwnAccount(person.value))
 
 const nameError = computed(() => {
   const value = name.value.trim()
@@ -125,17 +126,6 @@ const confirmPasswordError = computed(() =>
   confirmPassword.value === newPassword.value ? null : 'Пароли не совпадают',
 )
 
-function fileExtension(filename: string): string {
-  const ext = filename.split('.').pop()?.toUpperCase() ?? 'FILE'
-  return ext.length <= 5 ? ext : 'FILE'
-}
-
-function validateResumeFile(file: File): string | null {
-  if (file.size > MAX_RESUME_BYTES) return 'Размер файла не должен превышать 5 МБ'
-  if (!ALLOWED_EXTENSIONS.test(file.name)) return 'Поддерживаются форматы PDF, PNG, JPG, DOCX'
-  return null
-}
-
 async function onUploadResume(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -152,7 +142,7 @@ async function onUploadResume(event: Event) {
     await uploadResumeMutation.mutateAsync(file)
     show('success', `Резюме «${file.name}» загружено`)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось загрузить резюме')
+    notifyError(e, 'Не удалось загрузить резюме')
   }
 }
 
@@ -172,7 +162,7 @@ async function onReplaceResume(resumeId: string, event: Event) {
     await updateResumeMutation.mutateAsync({ resumeId, file })
     show('success', `Файл резюме обновлён: «${file.name}»`)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось обновить резюме')
+    notifyError(e, 'Не удалось обновить резюме')
   }
 }
 
@@ -180,14 +170,9 @@ async function onDownloadResume(resume: Resume) {
   downloadingResumeId.value = resume.id
   try {
     const blob = await downloadResume(resume.id)
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = resume.filename
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(blob, resume.filename)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось скачать резюме')
+    notifyError(e, 'Не удалось скачать резюме')
   } finally {
     downloadingResumeId.value = null
   }
@@ -214,13 +199,13 @@ async function saveCandidateForm(payload: ApplicationFormPayload) {
     }
     formModalOpen.value = false
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось сохранить анкету')
+    notifyError(e, 'Не удалось сохранить анкету')
   }
 }
 
 async function saveProfile() {
   profileTouched.value = true
-  profileServerErrors.value = {}
+  profileFormErrors.clear()
   if (nameError.value || emailError.value || githubError.value) return
 
   try {
@@ -231,20 +216,14 @@ async function saveProfile() {
     })
     show('success', 'Профиль обновлён')
   } catch (e) {
-    if (e instanceof ApiError) {
-      const mapped: Record<string, string> = {}
-      for (const item of e.fieldErrors) mapped[item.field] = item.message
-      profileServerErrors.value = mapped
-      show('danger', e.message)
-    } else {
-      show('danger', 'Не удалось сохранить профиль')
-    }
+    profileFormErrors.applyApiError(e)
+    notifyError(e, 'Не удалось сохранить профиль')
   }
 }
 
 async function savePassword() {
   passwordTouched.value = true
-  passwordServerErrors.value = {}
+  passwordFormErrors.clear()
   if (currentPasswordError.value || newPasswordError.value || confirmPasswordError.value) return
 
   try {
@@ -258,14 +237,8 @@ async function savePassword() {
     passwordTouched.value = false
     show('success', 'Пароль успешно изменён')
   } catch (e) {
-    if (e instanceof ApiError) {
-      const mapped: Record<string, string> = {}
-      for (const item of e.fieldErrors) mapped[item.field] = item.message
-      passwordServerErrors.value = mapped
-      show('danger', e.message)
-    } else {
-      show('danger', 'Не удалось изменить пароль')
-    }
+    passwordFormErrors.applyApiError(e)
+    notifyError(e, 'Не удалось изменить пароль')
   }
 }
 
@@ -275,7 +248,7 @@ async function confirmDelete() {
     deleteModalOpen.value = false
     await router.replace({ name: 'login' })
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось удалить аккаунт')
+    notifyError(e, 'Не удалось удалить аккаунт')
   }
 }
 </script>
@@ -327,8 +300,6 @@ async function confirmDelete() {
         <span v-if="forms.length" class="tab-btn__count">{{ forms.length }}</span>
       </button>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <div v-if="activeTab === 'profile'" class="profile-grid">
       <BaseCard>

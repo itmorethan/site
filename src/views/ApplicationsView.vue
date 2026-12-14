@@ -18,6 +18,7 @@ import {
 import { useApplications } from '@/composables/useApplications'
 import { useSession } from '@/composables/useSession'
 import { useVacancies } from '@/composables/useVacancies'
+import { can } from '@/permissions'
 import { applicationStatusLabel, applicationStatusTone, workFormatLabel } from '@/utils/format'
 
 const route = useRoute()
@@ -28,8 +29,8 @@ const vacancyId = ref(typeof route.query.vacancyId === 'string' ? route.query.va
 const candidateId = ref('')
 const page = ref(0)
 
-const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
-const isStaff = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
+const isCandidate = computed(() => can.isCandidate(person.value))
+const isStaff = computed(() => can.isStaff(person.value))
 
 const vacanciesQuery = useVacancies({ size: 100 })
 const vacancyOptions = computed<SelectOption[]>(() =>

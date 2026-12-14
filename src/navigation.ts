@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Role } from '@/api/types'
+import { ROLES } from '@/permissions'
 
 export interface NavItem {
   label: string
@@ -31,32 +32,32 @@ export const navItems: NavItem[] = [
   {
     label: 'Отклики',
     to: { name: 'applications' },
-    roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'],
+    roles: ROLES.APPLICATIONS,
   },
   {
     label: 'Контесты',
     to: { name: 'contests' },
-    roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'],
+    roles: ROLES.APPLICATIONS,
   },
   {
     label: 'Задачи',
     to: { name: 'tasks' },
-    roles: ['TEAM_LEAD', 'ADMIN'],
+    roles: ROLES.LEAD_OR_ADMIN,
   },
   {
     label: 'Интервью',
     to: { name: 'interviews' },
-    roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'],
+    roles: ROLES.ALL,
   },
   {
     label: 'Команды',
     to: { name: 'teams' },
-    roles: ['HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'],
+    roles: ROLES.TEAMS,
   },
   {
     label: 'Сотрудники',
     to: { name: 'persons' },
-    roles: ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'],
+    roles: ROLES.STAFF,
   },
   {
     label: 'Аналитика найма',

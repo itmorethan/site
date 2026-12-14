@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Team } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import {
   BaseButton,
   BaseCard,
@@ -14,18 +13,19 @@ import {
   PaginationBar,
   type SelectOption,
 } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useCompanies } from '@/composables/useCatalogs'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
+import { useNotifications } from '@/composables/useNotifications'
 import { usePersons } from '@/composables/usePersons'
 import { useSession } from '@/composables/useSession'
 import { useCreateTeam, useDeleteTeam, useTeams, useUpdateTeam } from '@/composables/useTeams'
+import { can } from '@/permissions'
 
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 
-const canManage = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
-const isAdmin = computed(() => person.value?.role === 'ADMIN')
+const canManage = computed(() => can.manageTeams(person.value))
+const isAdmin = computed(() => can.isAdmin(person.value))
 
 const nameDraft = ref('')
 const companyFilter = ref('')
@@ -155,7 +155,6 @@ async function confirmDelete() {
       <BaseButton v-if="canManage" variant="primary" @click="openCreate">Создать команду</BaseButton>
     </div>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <form class="search-bar" @submit.prevent="applySearch">
       <BaseInput v-model="nameDraft" class="search-bar__input" type="search" placeholder="Поиск по названию команды" />

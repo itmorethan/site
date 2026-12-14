@@ -2,19 +2,19 @@
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { Contest } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import { BaseButton, BaseCard, BaseSelect, ConfirmModal, EmptyState, PaginationBar, StatusBadge, type SelectOption } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useCompanies } from '@/composables/useCatalogs'
 import { useContests, useDeleteContest } from '@/composables/useContests'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
+import { can } from '@/permissions'
 import { formatIsoDuration } from '@/utils/format'
 
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 
-const canManage = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
-const isAdmin = computed(() => person.value?.role === 'ADMIN')
+const canManage = computed(() => can.manageContests(person.value))
+const isAdmin = computed(() => can.isAdmin(person.value))
 
 const page = ref(0)
 const companyId = ref('')
@@ -79,7 +79,6 @@ async function confirmDelete() {
       </div>
     </div>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="errorMessage" tone="danger" title="Ошибка загрузки" :description="errorMessage" />
     <EmptyState v-else-if="loading" title="Загрузка контестов…" />

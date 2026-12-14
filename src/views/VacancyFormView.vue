@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ApiError } from '@/api/http'
 import { BaseButton, BaseCard, BaseInput, BaseTextarea, EmptyState, SkillTag } from '@/components/ui'
 import { useSkills } from '@/composables/useCatalogs'
+import { useFormErrors } from '@/composables/useFormErrors'
 import { useCreateVacancy, useUpdateVacancy, useVacancy } from '@/composables/useVacancies'
+import { getErrorMessage } from '@/utils/errors'
 
 const { vacancyId = undefined } = defineProps<{ vacancyId?: string }>()
 
@@ -23,7 +24,8 @@ const city = ref('')
 const salary = ref<string | number>('')
 const selectedSkillIds = ref<string[]>([])
 const touched = ref(false)
-const serverErrors = ref<Record<string, string>>({})
+const formErrors = useFormErrors()
+const serverErrors = formErrors.errors
 const submitError = ref<string | null>(null)
 
 watch(
@@ -72,7 +74,7 @@ function toggleSkill(skillId: string) {
 
 async function submit() {
   touched.value = true
-  serverErrors.value = {}
+  formErrors.clear()
   submitError.value = null
   if (titleError.value || descriptionError.value || salaryError.value) return
 
@@ -90,14 +92,8 @@ async function submit() {
       : await createMutation.mutateAsync(payload)
     await router.replace({ name: 'vacancy-detail', params: { vacancyId: saved.id } })
   } catch (e) {
-    if (e instanceof ApiError) {
-      const mapped: Record<string, string> = {}
-      for (const item of e.fieldErrors) mapped[item.field] = item.message
-      serverErrors.value = mapped
-      submitError.value = e.message
-    } else {
-      submitError.value = 'Не удалось сохранить вакансию'
-    }
+    formErrors.applyApiError(e)
+    submitError.value = getErrorMessage(e, 'Не удалось сохранить вакансию')
   }
 }
 </script>

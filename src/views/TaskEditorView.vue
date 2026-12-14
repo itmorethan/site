@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import type { TestCase } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import {
   BaseButton,
   BaseCard,
@@ -14,7 +13,7 @@ import {
   EmptyState,
   StatusBadge,
 } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
+import { useNotifications } from '@/composables/useNotifications'
 import {
   useCreateTask,
   useCreateTaskTest,
@@ -29,7 +28,7 @@ import {
 const { taskId = undefined } = defineProps<{ taskId?: string }>()
 
 const router = useRouter()
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 const isEdit = computed(() => Boolean(taskId))
 
 const taskQuery = useTask(() => taskId ?? '')
@@ -179,7 +178,6 @@ async function onZipUpload(event: Event) {
       <RouterLink :to="{ name: 'tasks' }">← Банк задач</RouterLink>
     </div>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="loading" title="Загрузка задачи…" />
 

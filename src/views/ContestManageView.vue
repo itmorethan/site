@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import type { ContestAttempt, SubmissionStatus } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import {
   BaseButton,
   BaseCard,
@@ -15,7 +14,6 @@ import {
   type BadgeTone,
   type SelectOption,
 } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useCompanies } from '@/composables/useCatalogs'
 import {
   useAddTaskToContest,
@@ -27,9 +25,11 @@ import {
   useRemoveTaskFromContest,
   useUpdateContest,
 } from '@/composables/useContests'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
 import { useSubmissions, useSubmissionSource } from '@/composables/useSubmissions'
 import { useTasks } from '@/composables/useTasks'
+import { can } from '@/permissions'
 import {
   formatDateTime,
   submissionStatusLabel,
@@ -42,9 +42,9 @@ const { contestId = undefined } = defineProps<{ contestId?: string }>()
 
 const router = useRouter()
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 const isEdit = computed(() => Boolean(contestId))
-const isAdmin = computed(() => person.value?.role === 'ADMIN')
+const isAdmin = computed(() => can.isAdmin(person.value))
 
 const contestQuery = useContest(() => contestId ?? '')
 const contestTasksQuery = useContestTasks(() => contestId ?? '')
@@ -229,7 +229,6 @@ async function removeTask(taskId: string) {
       <RouterLink :to="{ name: 'contests' }">← Все контесты</RouterLink>
     </div>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="loading" title="Загрузка контеста…" />
 

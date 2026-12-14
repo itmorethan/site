@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ApiError } from '@/api/http'
 import { downloadResume } from '@/api/resumes'
 import type { ApplicationStatus, WorkFormat } from '@/api/types'
 import ApplicationScoringCard from '@/components/ApplicationScoringCard.vue'
-import BannerList from '@/components/BannerList.vue'
 import ScheduleInterviewModal from '@/components/ScheduleInterviewModal.vue'
 import {
   BaseButton,
@@ -25,28 +23,29 @@ import {
   useUpdateForm,
   useUpdateResume,
 } from '@/composables/useApplications'
-import { useBanners } from '@/composables/useBanners'
 import { useSkills } from '@/composables/useCatalogs'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
 import { useVacancy } from '@/composables/useVacancies'
+import { can } from '@/permissions'
+import { downloadBlob } from '@/utils/download'
+import { getErrorMessage } from '@/utils/errors'
 import { applicationStatusLabel, applicationStatusTone, formatSalary, workFormatLabel } from '@/utils/format'
+import { validateResumeFile } from '@/utils/resume'
 
-const MAX_RESUME_BYTES = 5 * 1024 * 1024
-const ALLOWED_EXTENSIONS = /\.(pdf|png|jpe?g|docx)$/i
 const PIPELINE_STEPS: ApplicationStatus[] = ['NEW', 'REVIEW', 'CONTEST', 'INTERVIEW', 'OFFER']
 
 const { applicationId } = defineProps<{ applicationId: string }>()
 
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
+const { show, notifyError } = useNotifications()
 
 const applicationQuery = useApplication(() => applicationId)
 const application = computed(() => applicationQuery.data.value ?? null)
 const loading = computed(() => applicationQuery.isPending.value)
 const errorMessage = computed(() => {
   const err = applicationQuery.error.value
-  if (!err) return null
-  return err instanceof ApiError ? err.message : 'Не удалось загрузить отклик'
+  return err ? getErrorMessage(err, 'Не удалось загрузить отклик') : null
 })
 
 const vacancyQuery = useVacancy(() => application.value?.vacancyId ?? '')
@@ -62,20 +61,14 @@ const updateStatusMutation = useUpdateApplicationStatus(() => applicationId)
 const hireMutation = useHireCandidate(() => applicationId)
 
 const isFinalStatus = computed(() => application.value?.status === 'OFFER' || application.value?.status === 'REJECTED')
-const canDownloadResume = computed(() =>
-  ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''),
-)
+const canDownloadResume = computed(() => can.downloadApplicationResume(person.value))
 const canEditResumeAndForm = computed(
-  () =>
-    person.value?.role === 'ADMIN' ||
-    (person.value?.role === 'CANDIDATE' && !isFinalStatus.value),
+  () => can.isAdmin(person.value) || (can.isCandidate(person.value) && !isFinalStatus.value),
 )
-const canViewScoring = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
-const canChangeStatus = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
-const canHire = computed(() => ['HR', 'ADMIN'].includes(person.value?.role ?? ''))
-const canScheduleInterview = computed(
-  () => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? '') && !isFinalStatus.value,
-)
+const canViewScoring = computed(() => can.viewApplicationScoring(person.value))
+const canChangeStatus = computed(() => can.changeApplicationStatus(person.value))
+const canHire = computed(() => can.hireCandidate(person.value))
+const canScheduleInterview = computed(() => can.scheduleInterview(person.value) && !isFinalStatus.value)
 
 const updatingResume = computed(() => updateResumeMutation.isPending.value)
 const updatingForm = computed(() => updateFormMutation.isPending.value)
@@ -161,7 +154,7 @@ async function saveForm() {
     editingForm.value = false
     show('success', 'Анкета обновлена')
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось обновить анкету')
+    notifyError(e, 'Не удалось обновить анкету')
   }
 }
 
@@ -171,12 +164,9 @@ async function onReplaceResume(event: Event) {
   input.value = ''
   if (!file || !application.value) return
 
-  if (file.size > MAX_RESUME_BYTES) {
-    show('danger', 'Размер файла не должен превышать 5 МБ')
-    return
-  }
-  if (!ALLOWED_EXTENSIONS.test(file.name)) {
-    show('danger', 'Поддерживаются форматы PDF, PNG, JPG, DOCX')
+  const validationError = validateResumeFile(file)
+  if (validationError) {
+    show('danger', validationError)
     return
   }
 
@@ -184,7 +174,7 @@ async function onReplaceResume(event: Event) {
     await updateResumeMutation.mutateAsync({ resumeId: application.value.resume.id, file })
     show('success', 'Файл резюме обновлён')
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось обновить резюме')
+    notifyError(e, 'Не удалось обновить резюме')
   }
 }
 
@@ -193,16 +183,9 @@ async function onDownloadResume() {
   downloading.value = true
   try {
     const blob = await downloadResume(application.value.resume.id)
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = application.value.resume.filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
+    downloadBlob(blob, application.value.resume.filename)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось скачать резюме')
+    notifyError(e, 'Не удалось скачать резюме')
   } finally {
     downloading.value = false
   }
@@ -214,7 +197,7 @@ async function applyStatus() {
     await updateStatusMutation.mutateAsync(selectedStatus.value)
     show('success', `Статус отклика изменён на «${applicationStatusLabel[selectedStatus.value]}»`)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось изменить статус отклика')
+    notifyError(e, 'Не удалось изменить статус отклика')
   }
 }
 
@@ -224,7 +207,7 @@ async function confirmHire() {
     hireModalOpen.value = false
     show('success', `Кандидат ${hired.name} трудоустроен в команду (роль: ${hired.role})`)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось трудоустроить кандидата')
+    notifyError(e, 'Не удалось трудоустроить кандидата')
   }
 }
 </script>
@@ -234,8 +217,6 @@ async function confirmHire() {
     <div class="back-link">
       <RouterLink :to="{ name: 'applications' }">← К списку откликов</RouterLink>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="errorMessage" tone="danger" title="Не удалось открыть отклик" :description="errorMessage">
       <template #actions>

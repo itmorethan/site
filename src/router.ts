@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { Role } from '@/api/types'
 import { useSession } from '@/composables/useSession'
 import { homeRoute } from '@/navigation'
+import { ROLES } from '@/permissions'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -63,7 +64,7 @@ export const router = createRouter({
       name: 'vacancy-leaderboard',
       component: () => import('@/views/VacancyLeaderboardView.vue'),
       props: true,
-      meta: { roles: ['TEAM_LEAD', 'HR', 'ADMIN'] },
+      meta: { roles: ROLES.RECRUITERS },
     },
     {
       path: '/vacancies/:vacancyId/apply',
@@ -82,78 +83,78 @@ export const router = createRouter({
       path: '/applications',
       name: 'applications',
       component: () => import('@/views/ApplicationsView.vue'),
-      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.APPLICATIONS },
     },
     {
       path: '/applications/:applicationId',
       name: 'application-detail',
       component: () => import('@/views/ApplicationDetailView.vue'),
       props: true,
-      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.APPLICATIONS },
     },
     {
       path: '/contests',
       name: 'contests',
       component: () => import('@/views/ContestsView.vue'),
-      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.APPLICATIONS },
     },
     {
       path: '/contests/new',
       name: 'contest-create',
       component: () => import('@/views/ContestManageView.vue'),
-      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+      meta: { roles: ROLES.LEAD_OR_ADMIN },
     },
     {
       path: '/contests/:contestId',
       name: 'contest-solve',
       component: () => import('@/views/ContestSolveView.vue'),
       props: true,
-      meta: { roles: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.APPLICATIONS },
     },
     {
       path: '/contests/:contestId/manage',
       name: 'contest-manage',
       component: () => import('@/views/ContestManageView.vue'),
       props: true,
-      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+      meta: { roles: ROLES.LEAD_OR_ADMIN },
     },
     {
       path: '/tasks',
       name: 'tasks',
       component: () => import('@/views/TasksView.vue'),
-      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+      meta: { roles: ROLES.LEAD_OR_ADMIN },
     },
     {
       path: '/tasks/new',
       name: 'task-create',
       component: () => import('@/views/TaskEditorView.vue'),
-      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+      meta: { roles: ROLES.LEAD_OR_ADMIN },
     },
     {
       path: '/tasks/:taskId',
       name: 'task-edit',
       component: () => import('@/views/TaskEditorView.vue'),
       props: true,
-      meta: { roles: ['TEAM_LEAD', 'ADMIN'] },
+      meta: { roles: ROLES.LEAD_OR_ADMIN },
     },
     {
       path: '/teams',
       name: 'teams',
       component: () => import('@/views/TeamsView.vue'),
-      meta: { roles: ['HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.TEAMS },
     },
     {
       path: '/teams/:teamId',
       name: 'team-detail',
       component: () => import('@/views/TeamDetailView.vue'),
       props: true,
-      meta: { roles: ['HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.TEAMS },
     },
     {
       path: '/persons',
       name: 'persons',
       component: () => import('@/views/PersonsView.vue'),
-      meta: { roles: ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.STAFF },
     },
     {
       path: '/analytics/hiring',
@@ -165,14 +166,14 @@ export const router = createRouter({
       path: '/analytics/me',
       name: 'my-analytics',
       component: () => import('@/views/PersonAnalyticsView.vue'),
-      meta: { roles: ['DEVELOPER', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.ANALYTICS_SELF },
     },
     {
       path: '/analytics/persons/:personId',
       name: 'person-analytics',
       component: () => import('@/views/PersonAnalyticsView.vue'),
       props: true,
-      meta: { roles: ['DEVELOPER', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+      meta: { roles: ROLES.ANALYTICS_SELF },
     },
     {
       path: '/admin/companies',

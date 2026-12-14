@@ -4,19 +4,20 @@ import { useRouter } from 'vue-router'
 import { ApiError } from '@/api/http'
 import { recordingUrl } from '@/api/interviews'
 import type { Interview, InterviewStatus } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import InterviewFeedbackModal from '@/components/InterviewFeedbackModal.vue'
 import ScheduleInterviewModal from '@/components/ScheduleInterviewModal.vue'
 import { BaseButton, BaseCard, BaseInput, BaseModal, EmptyState, SkillTag, StatusBadge } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useInterviewCode, useInterviews } from '@/composables/useInterviews'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
-import { formatDateTime, recordingLabel, recordingTone, statusLabel, statusTone } from '@/livecoding/labels'
-import { interviewDecisionLabel, interviewDecisionTone } from '@/utils/format'
+import { recordingLabel, recordingTone, statusLabel, statusTone } from '@/livecoding/labels'
+import { can } from '@/permissions'
+import { getErrorMessage } from '@/utils/errors'
+import { formatDateTime, interviewDecisionLabel, interviewDecisionTone } from '@/utils/format'
 
 const { person } = useSession()
 const router = useRouter()
-const { banners, show, dismiss } = useBanners()
+const { show } = useNotifications()
 
 const interviewsQuery = useInterviews()
 const manualId = ref('')
@@ -58,15 +59,14 @@ const listError = computed(() => {
 
 const codeError = computed(() => {
   const err = selectedCodeId.value ? codeQuery.error.value : null
-  if (!err) return null
-  return err instanceof ApiError ? err.message : 'Не удалось загрузить код'
+  return err ? getErrorMessage(err, 'Не удалось загрузить код') : null
 })
 
-const canJoinRoom = computed(() => ['CANDIDATE', 'DEVELOPER', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
-const canSchedule = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
-const canViewFeedback = computed(() => ['HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'].includes(person.value?.role ?? ''))
-const canEditFeedback = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
-const canViewResults = computed(() => ['HR', 'TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const canJoinRoom = computed(() => can.joinInterviewRoom(person.value))
+const canSchedule = computed(() => can.scheduleInterview(person.value))
+const canViewFeedback = computed(() => can.viewInterviewFeedback(person.value))
+const canEditFeedback = computed(() => can.editInterviewFeedback(person.value))
+const canViewResults = computed(() => can.viewInterviewResults(person.value))
 
 const statusTabs: { value: InterviewStatus | ''; label: string }[] = [
   { value: '', label: 'Все' },
@@ -98,8 +98,6 @@ function showCode(interviewId: string) {
       <h1>Интервью</h1>
       <BaseButton v-if="canSchedule" variant="primary" @click="scheduleModalOpen = true">Назначить интервью</BaseButton>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <div class="status-tabs">
       <SkillTag

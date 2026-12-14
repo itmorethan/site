@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ApiError } from '@/api/http'
+import { computed, ref, watch } from 'vue'
 import type { ContestAttempt } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import CodeEditorField from '@/components/CodeEditorField.vue'
 import {
   BaseButton,
@@ -15,7 +13,6 @@ import {
   type BadgeTone,
   type SelectOption,
 } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import {
   useContest,
   useContestAttempts,
@@ -24,10 +21,14 @@ import {
   useStartContestAttempt,
   useTaskTests,
 } from '@/composables/useContests'
+import { formatCountdown, useNow } from '@/composables/useCountdown'
 import { useLanguages } from '@/composables/useInterviews'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
 import { useCreateSubmission, useSubmissions, useSubmissionSource } from '@/composables/useSubmissions'
 import { useTheme } from '@/composables/useTheme'
+import { can, hasRole, ROLES } from '@/permissions'
+import { getErrorMessage } from '@/utils/errors'
 import {
   formatDateTime,
   formatIsoDuration,
@@ -41,10 +42,10 @@ const { contestId } = defineProps<{ contestId: string }>()
 
 const { person } = useSession()
 const { isDark } = useTheme()
-const { banners, show, dismiss } = useBanners()
+const { show, notifyError } = useNotifications()
 
-const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
-const canManageAttempt = computed(() => person.value?.role === 'CANDIDATE' || person.value?.role === 'ADMIN')
+const isCandidate = computed(() => can.isCandidate(person.value))
+const canManageAttempt = computed(() => can.manageContestAttempt(person.value))
 
 const contestQuery = useContest(() => contestId)
 const attemptsQuery = useContestAttempts(() => contestId)
@@ -57,13 +58,21 @@ const contest = computed(() => contestQuery.data.value ?? null)
 const attempts = computed(() => attemptsQuery.data.value ?? [])
 const languages = computed(() => languagesQuery.data.value ?? [])
 
-const nowMs = ref(Date.now())
-let timerId: ReturnType<typeof setInterval> | null = null
-
 const myAttempts = computed(() => {
   const currentId = person.value?.id
   if (!currentId) return attempts.value
   return isCandidate.value ? attempts.value : attempts.value.filter((a) => a.personId === currentId)
+})
+
+const { nowMs, refresh: refreshNow } = useNow({
+  enabled: () => myAttempts.value.some((a) => a.active),
+  stopAt: () => {
+    const active = myAttempts.value.find((a) => a.active)
+    return active ? new Date(active.expiresAt).getTime() : null
+  },
+  onExpire: () => {
+    void attemptsQuery.refetch()
+  },
 })
 
 const activeAttempt = computed<ContestAttempt | null>(
@@ -71,14 +80,12 @@ const activeAttempt = computed<ContestAttempt | null>(
 )
 
 const canViewTasks = computed(() => {
-  const role = person.value?.role
-  if (role === 'CANDIDATE') return activeAttempt.value !== null
-  return ['HR', 'TEAM_LEAD', 'ADMIN'].includes(role ?? '')
+  if (isCandidate.value) return activeAttempt.value !== null
+  return hasRole(person.value, ROLES.RECRUITERS)
 })
 const canViewTests = computed(() => {
-  const role = person.value?.role
-  if (role === 'CANDIDATE') return activeAttempt.value !== null
-  return ['TEAM_LEAD', 'ADMIN'].includes(role ?? '')
+  if (isCandidate.value) return activeAttempt.value !== null
+  return can.manageContests(person.value)
 })
 const tasksQuery = useContestTasks(() => contestId, canViewTasks)
 const tasks = computed(() => (canViewTasks.value ? tasksQuery.data.value ?? [] : []))
@@ -91,8 +98,7 @@ const loading = computed(
 )
 const errorMessage = computed(() => {
   const err = contestQuery.error.value ?? (canViewTasks.value ? tasksQuery.error.value : null)
-  if (!err) return null
-  return err instanceof ApiError ? err.message : 'Не удалось загрузить контест'
+  return err ? getErrorMessage(err, 'Не удалось загрузить контест') : null
 })
 
 const remainingSeconds = computed(() => {
@@ -100,14 +106,7 @@ const remainingSeconds = computed(() => {
   return Math.max(0, Math.floor((new Date(activeAttempt.value.expiresAt).getTime() - nowMs.value) / 1000))
 })
 
-const remainingLabel = computed(() => {
-  const total = remainingSeconds.value
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const seconds = total % 60
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return hours > 0 ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
-})
+const remainingLabel = computed(() => formatCountdown(remainingSeconds.value))
 
 const canStartAttempt = computed(
   () =>
@@ -121,33 +120,6 @@ const startingAttempt = computed(() => startAttemptMutation.isPending.value)
 const finishingAttempt = computed(() => finishAttemptMutation.isPending.value)
 const finishModalOpen = ref(false)
 
-watch(
-  activeAttempt,
-  (attempt) => {
-    if (timerId !== null) {
-      clearInterval(timerId)
-      timerId = null
-    }
-    if (!attempt) return
-    const expiresAtMs = new Date(attempt.expiresAt).getTime()
-    timerId = setInterval(() => {
-      nowMs.value = Date.now()
-      if (nowMs.value >= expiresAtMs) {
-        if (timerId !== null) {
-          clearInterval(timerId)
-          timerId = null
-        }
-        void attemptsQuery.refetch()
-      }
-    }, 1000)
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => {
-  if (timerId !== null) clearInterval(timerId)
-})
-
 function attemptStatus(attempt: ContestAttempt): { label: string; tone: BadgeTone } {
   if (attempt.active && new Date(attempt.expiresAt).getTime() > nowMs.value) {
     return { label: 'Активна', tone: 'success' }
@@ -159,10 +131,10 @@ function attemptStatus(attempt: ContestAttempt): { label: string; tone: BadgeTon
 async function startAttempt() {
   try {
     const created = await startAttemptMutation.mutateAsync()
-    nowMs.value = Date.now()
+    refreshNow()
     show('success', `Попытка #${created.attemptNumber} начата`)
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось начать попытку')
+    notifyError(e, 'Не удалось начать попытку')
   }
 }
 
@@ -173,7 +145,7 @@ async function confirmFinishAttempt() {
     finishModalOpen.value = false
     show('info', 'Попытка завершена')
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось завершить попытку')
+    notifyError(e, 'Не удалось завершить попытку')
   }
 }
 
@@ -259,7 +231,7 @@ async function submitSolution() {
     })
     show('success', 'Решение отправлено на проверку')
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось отправить решение')
+    notifyError(e, 'Не удалось отправить решение')
   }
 }
 </script>
@@ -269,8 +241,6 @@ async function submitSolution() {
     <div class="back-link">
       <RouterLink :to="{ name: 'contests' }">← Все контесты</RouterLink>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <EmptyState v-if="errorMessage" tone="danger" title="Не удалось открыть контест" :description="errorMessage" />
     <EmptyState v-else-if="loading" title="Загрузка контеста…" />

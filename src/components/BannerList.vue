@@ -1,22 +1,21 @@
 <script setup lang="ts">
 import { BaseButton } from '@/components/ui'
-import type { Banner } from '@/composables/useBanners'
+import { useNotifications, type NotificationKind } from '@/composables/useNotifications'
 
-const { banners } = defineProps<{ banners: Banner[] }>()
-const emit = defineEmits<{ dismiss: [id: number] }>()
+const { notifications, dismiss } = useNotifications()
 
-const icons: Record<Banner['kind'], string> = { info: 'ℹ', warning: '⚠', danger: '⛔', success: '✔' }
+const icons: Record<NotificationKind, string> = { info: 'ℹ', warning: '⚠', danger: '⛔', success: '✔' }
 </script>
 
 <template>
-  <div v-if="banners.length" class="banners">
-    <div v-for="banner in banners" :key="banner.id" class="banner" :data-kind="banner.kind" role="status">
+  <div v-if="notifications.length" class="banners">
+    <div v-for="banner in notifications" :key="banner.id" class="banner" :data-kind="banner.kind" role="status">
       <span class="banner__icon" aria-hidden="true">{{ icons[banner.kind] }}</span>
       <span class="banner__text">{{ banner.text }}</span>
       <BaseButton v-if="banner.action" size="sm" variant="secondary" @click="banner.action.run">
         {{ banner.action.label }}
       </BaseButton>
-      <button class="banner__close" type="button" title="Скрыть" aria-label="Скрыть" @click="emit('dismiss', banner.id)">
+      <button class="banner__close" type="button" title="Скрыть" aria-label="Скрыть" @click="dismiss(banner.id)">
         ✕
       </button>
     </div>
@@ -25,10 +24,12 @@ const icons: Record<Banner['kind'], string> = { info: 'ℹ', warning: '⚠', dan
 
 <style scoped>
 .banners {
+  max-width: 1180px;
+  margin: var(--space-m) auto 0;
+  padding: 0 var(--space-m);
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
-  margin-bottom: var(--space-m);
 }
 
 .banner {

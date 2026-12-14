@@ -3,7 +3,6 @@ import { computed, reactive, ref } from 'vue'
 import { ApiError } from '@/api/http'
 import type { ApplicationStatus, LeaderboardEntry } from '@/api/types'
 import type { LeaderboardFilter } from '@/api/vacancies'
-import BannerList from '@/components/BannerList.vue'
 import LeaderboardCandidateModal from '@/components/LeaderboardCandidateModal.vue'
 import ScheduleInterviewModal from '@/components/ScheduleInterviewModal.vue'
 import {
@@ -17,11 +16,12 @@ import {
   StatusBadge,
   type SelectOption,
 } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useSkills } from '@/composables/useCatalogs'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
+import { useNotifications } from '@/composables/useNotifications'
 import { useSession } from '@/composables/useSession'
 import { useVacancy, useVacancyLeaderboard } from '@/composables/useVacancies'
+import { can } from '@/permissions'
 import { applicationStatusLabel, applicationStatusTone } from '@/utils/format'
 
 const { vacancyId } = defineProps<{ vacancyId: string }>()
@@ -29,8 +29,8 @@ const { vacancyId } = defineProps<{ vacancyId: string }>()
 const backTo = computed(() => ({ name: 'vacancy-detail', params: { vacancyId } }))
 
 const { person } = useSession()
-const { banners, show, dismiss } = useBanners()
-const canSchedule = computed(() => ['TEAM_LEAD', 'ADMIN'].includes(person.value?.role ?? ''))
+const { show } = useNotifications()
+const canSchedule = computed(() => can.scheduleInterview(person.value))
 const scheduleAppId = ref<string | null>(null)
 const scheduleModalOpen = computed({
   get: () => scheduleAppId.value !== null,
@@ -153,7 +153,6 @@ function resetWeights() {
       </div>
     </div>
 
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <div class="page-sidebar">
       <BaseCard tag="aside" padding="sm" class="stack">

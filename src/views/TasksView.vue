@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ApiError } from '@/api/http'
 import type { Task } from '@/api/types'
-import BannerList from '@/components/BannerList.vue'
 import { BaseButton, BaseCard, BaseInput, ConfirmModal, EmptyState, PaginationBar, StatusBadge } from '@/components/ui'
-import { useBanners } from '@/composables/useBanners'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
+import { useNotifications } from '@/composables/useNotifications'
 import { useDeleteTask, useTasks } from '@/composables/useTasks'
+import { getErrorMessage } from '@/utils/errors'
 
-const { banners, show, dismiss } = useBanners()
+const { show, notifyError } = useNotifications()
 
 const searchDraft = ref('')
 const page = ref(0)
@@ -34,8 +33,7 @@ const loading = computed(() => tasksQuery.isPending.value)
 const deleting = computed(() => deleteMutation.isPending.value)
 const errorMessage = computed(() => {
   const err = tasksQuery.error.value
-  if (!err) return null
-  return err instanceof ApiError ? err.message : 'Не удалось загрузить задачи'
+  return err ? getErrorMessage(err, 'Не удалось загрузить задачи') : null
 })
 
 const deleteModalOpen = computed({
@@ -56,7 +54,7 @@ async function confirmDelete() {
     show('success', `Задача «${taskToDelete.value.name}» удалена`)
     taskToDelete.value = null
   } catch (e) {
-    show('danger', e instanceof ApiError ? e.message : 'Не удалось удалить задачу')
+    notifyError(e, 'Не удалось удалить задачу')
   }
 }
 </script>
@@ -67,8 +65,6 @@ async function confirmDelete() {
       <h1>Банк задач</h1>
       <BaseButton variant="primary" :to="{ name: 'task-create' }">Создать задачу</BaseButton>
     </div>
-
-    <BannerList :banners="banners" @dismiss="dismiss" />
 
     <form class="search-bar" @submit.prevent="applySearch">
       <BaseInput v-model="searchDraft" class="search-bar__input" type="search" placeholder="Поиск по названию задачи" />
