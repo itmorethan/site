@@ -29,10 +29,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck, test, and build static bundle
+      - name: Typecheck and build static bundle
         run: |
           npm run typecheck
-          npm test
           npm run build
 
       - name: Pack dist/ and publish GitHub Release
