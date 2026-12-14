@@ -156,6 +156,16 @@ const sourceCode = ref('')
 const viewedSubmissionId = ref<string | null>(null)
 
 watch(
+  () => contestId,
+  () => {
+    selectedTaskId.value = null
+    selectedAttemptId.value = ''
+    sourceCode.value = ''
+    viewedSubmissionId.value = null
+  },
+)
+
+watch(
   tasks,
   (list) => {
     if (!selectedTaskId.value && list.length) {

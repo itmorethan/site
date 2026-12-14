@@ -48,6 +48,19 @@ const memoryLimit = ref<number | string>(256)
 const touched = ref(false)
 
 watch(
+  () => taskId,
+  () => {
+    touched.value = false
+    if (!taskId) {
+      name.value = ''
+      description.value = ''
+      timeLimit.value = 1000
+      memoryLimit.value = 256
+    }
+  },
+)
+
+watch(
   () => taskQuery.data.value,
   (task) => {
     if (!task) return

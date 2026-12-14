@@ -75,6 +75,24 @@ const companyOptions = computed<SelectOption[]>(() =>
 )
 
 watch(
+  () => contestId,
+  () => {
+    touched.value = false
+    selectedTaskId.value = ''
+    statusFilter.value = ''
+    taskFilter.value = ''
+    attemptFilter.value = ''
+    viewedSubmissionId.value = null
+    if (!contestId) {
+      name.value = ''
+      durationMinutes.value = 90
+      contestMaxAttempts.value = 1
+      companyId.value = ''
+    }
+  },
+)
+
+watch(
   () => contestQuery.data.value,
   (contest) => {
     if (!contest) return

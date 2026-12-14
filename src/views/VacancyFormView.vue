@@ -29,6 +29,22 @@ const serverErrors = formErrors.errors
 const submitError = ref<string | null>(null)
 
 watch(
+  () => vacancyId,
+  () => {
+    touched.value = false
+    formErrors.clear()
+    submitError.value = null
+    if (!vacancyId) {
+      title.value = ''
+      description.value = ''
+      city.value = ''
+      salary.value = ''
+      selectedSkillIds.value = []
+    }
+  },
+)
+
+watch(
   () => vacancyQuery.data.value,
   (vacancy) => {
     if (!vacancy) return
