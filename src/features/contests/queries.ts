@@ -69,15 +69,6 @@ export function useFinishContestAttempt(contestId: MaybeRefOrGetter<string>) {
   })
 }
 
-export function useTaskDetail(taskId: MaybeRefOrGetter<string | null>) {
-  return useQuery({
-    queryKey: computed(() => taskKeys.detail(toValue(taskId) ?? '')),
-    queryFn: ({ signal }) => tasksApi.getTask(toValue(taskId)!, signal),
-    enabled: computed(() => Boolean(toValue(taskId))),
-    staleTime: 60_000,
-  })
-}
-
 export function useTaskTests(
   taskId: MaybeRefOrGetter<string | null>,
   enabled: MaybeRefOrGetter<boolean> = true,

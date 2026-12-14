@@ -1,6 +1,6 @@
 import { request } from '@/shared/api/http'
 import type { Interview, InterviewCode, InterviewFeedback, InterviewParticipant, LiveSession } from '@/features/interviews/types'
-import type { InterviewDecision, Language, Page } from '@/shared/api/types'
+import type { InterviewDecision, Page } from '@/shared/api/types'
 
 export interface ScheduleInterviewPayload {
   applicationId: string
@@ -49,5 +49,3 @@ export const removeParticipant = (interviewId: string, personId: string) =>
 export const getCode = (interviewId: string, signal?: AbortSignal) => request<InterviewCode>(`${base(interviewId)}/code`, { signal })
 
 export const recordingUrl = (interviewId: string) => `${base(interviewId)}/recording`
-
-export const getLanguages = (signal?: AbortSignal) => request<Language[]>('/api/languages', { signal })

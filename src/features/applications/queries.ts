@@ -132,16 +132,6 @@ export function useDeleteApplicationReview(applicationId: MaybeRefOrGetter<strin
   })
 }
 
-export function useUploadResume() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (file: File) => resumesApi.uploadResume(file),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.resumesAll })
-    },
-  })
-}
-
 export function useUpdateResume(applicationId?: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({

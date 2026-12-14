@@ -313,22 +313,6 @@ async function toggleMicrophone() {
   gap: var(--space-s);
 }
 
-.timer {
-  font-size: var(--font-size-s);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.language-picker {
-  display: flex;
-  align-items: center;
-  gap: var(--space-s);
-}
-
-.language-picker__select {
-  min-width: 180px;
-}
-
 .editor-card {
   overflow: hidden;
 }
@@ -386,19 +370,6 @@ async function toggleMicrophone() {
 
 .dot.online {
   background: var(--color-success);
-}
-
-.extend-input {
-  width: 88px;
-}
-
-.invite-input {
-  flex: 1;
-  min-width: 160px;
-}
-
-.controls-subtitle {
-  margin-top: var(--space-s);
 }
 
 @media (max-width: 1000px) {
