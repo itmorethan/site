@@ -232,6 +232,12 @@ export const router = createRouter({
           props: true,
         },
         {
+          path: 'soon/:section',
+          name: 'coming-soon',
+          component: () => import('@/features/coming-soon/views/ComingSoonView.vue'),
+          props: true,
+        },
+        {
           path: 'forbidden',
           name: 'forbidden',
           component: () => import('@/features/auth/views/ForbiddenView.vue'),

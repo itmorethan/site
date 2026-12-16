@@ -1,87 +1,134 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { Role } from '@/shared/api/types'
-import { ROLES } from '@/app/permissions'
+import type { IconName } from '@/shared/ui'
 
 export interface NavItem {
   label: string
   to: RouteLocationRaw
-  roles?: Role[]
-  public?: boolean
+  icon: IconName
+  /** The section exists in the SRS but is not implemented yet: it opens the «в разработке» stub. */
+  stub?: boolean
 }
 
 export const roleDisplayLabel: Record<Role, string> = {
   CANDIDATE: 'Кандидат',
   HR: 'HR',
   TEAM_LEAD: 'Тимлид',
-  DEVELOPER: 'Разработчик',
+  DEVELOPER: 'Сотрудник',
   MANAGER: 'Менеджер',
-  ADMIN: 'Админ',
+  ADMIN: 'Администратор',
 }
 
-export const navItems: NavItem[] = [
-  {
-    label: 'Вакансии',
-    to: { name: 'vacancies' },
-    public: true,
+/** Sections that are planned in the SRS but have no screen yet. Each one gets a stub page. */
+export const stubSections = {
+  'candidate-search': {
+    title: 'Поиск кандидатов',
+    icon: 'userSearch',
+    description:
+      'Поиск по базе кандидатов со стеком, грейдом и результатами контестов, чтобы пригласить человека на вакансию команды.',
   },
-  {
-    label: 'Скрининг',
-    to: { name: 'screening' },
-    roles: ['HR'],
+  productivity: {
+    title: 'Продуктивность',
+    icon: 'chart',
+    description: 'Метрики команд и сотрудников за период: активность в репозиториях, задачи, динамика.',
   },
-  {
-    label: 'Отклики',
-    to: { name: 'applications' },
-    roles: ROLES.APPLICATIONS,
+  reports: {
+    title: 'Отчёты',
+    icon: 'report',
+    description: 'Выгрузка отчётов по найму и продуктивности в PDF и XLSX за выбранный период.',
   },
-  {
-    label: 'Контесты',
-    to: { name: 'contests' },
-    roles: ROLES.APPLICATIONS,
+  services: {
+    title: 'Состояние сервисов',
+    icon: 'server',
+    description: 'Доступность сервисов платформы: ядра, раннера контестов, лайв-кодинга и хранилища.',
   },
-  {
-    label: 'Задачи',
-    to: { name: 'tasks' },
-    roles: ROLES.LEAD_OR_ADMIN,
+  'system-log': {
+    title: 'Журнал системы',
+    icon: 'journal',
+    description: 'Журнал действий пользователей и системных событий с фильтрами по дате, роли и типу события.',
   },
-  {
-    label: 'Интервью',
-    to: { name: 'interviews' },
-    roles: ROLES.ALL,
+  settings: {
+    title: 'Настройки',
+    icon: 'settings',
+    description: 'Общие настройки платформы: шаблоны писем, веса рекомендательной оценки по умолчанию, интеграции.',
   },
-  {
-    label: 'Команды',
-    to: { name: 'teams' },
-    roles: ROLES.TEAMS,
+  notifications: {
+    title: 'Уведомления',
+    icon: 'bell',
+    description: 'Все уведомления о новых откликах, этапах отбора, интервью и решениях в одном месте.',
   },
-  {
-    label: 'Сотрудники',
-    to: { name: 'persons' },
-    roles: ROLES.STAFF,
-  },
-  {
-    label: 'Аналитика найма',
-    to: { name: 'hiring-analytics' },
-    roles: ['MANAGER'],
-  },
-  {
-    label: 'Моя аналитика',
-    to: { name: 'my-analytics' },
-    roles: ['DEVELOPER'],
-  },
-  {
-    label: 'Справочники',
-    to: { name: 'admin-companies' },
-    roles: ['ADMIN'],
-  },
-]
+} as const satisfies Record<string, { title: string; icon: IconName; description: string }>
+
+export type StubSection = keyof typeof stubSections
+
+function stub(section: StubSection): NavItem {
+  const meta = stubSections[section]
+  return { label: meta.title, icon: meta.icon, to: { name: 'coming-soon', params: { section } }, stub: true }
+}
+
+const guestNav: NavItem[] = [{ label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } }]
+
+/** Sections per role, in the order of SRS table 2. Existing screens first, stubs where the SRS asks for more. */
+const roleNav: Record<Role, NavItem[]> = {
+  CANDIDATE: [
+    { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
+    { label: 'Мои отклики', icon: 'send', to: { name: 'applications' } },
+    { label: 'Контесты', icon: 'code', to: { name: 'contests' } },
+    { label: 'Лайв-кодинг', icon: 'video', to: { name: 'interviews' } },
+    { label: 'Анкета и резюме', icon: 'idCard', to: { name: 'profile' } },
+  ],
+  HR: [
+    { label: 'Поток кандидатов', icon: 'flow', to: { name: 'screening' } },
+    { label: 'База кандидатов', icon: 'users', to: { name: 'applications' } },
+    { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
+    { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
+    { label: 'Команды', icon: 'team', to: { name: 'teams' } },
+    { label: 'Учётные записи', icon: 'idCard', to: { name: 'persons' } },
+  ],
+  TEAM_LEAD: [
+    stub('candidate-search'),
+    { label: 'Вакансии команды', icon: 'briefcase', to: { name: 'vacancies' } },
+    { label: 'Отклики', icon: 'send', to: { name: 'applications' } },
+    { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
+    { label: 'Контесты', icon: 'code', to: { name: 'contests' } },
+    { label: 'Банк задач', icon: 'task', to: { name: 'tasks' } },
+    { label: 'Моя команда', icon: 'team', to: { name: 'teams' } },
+    { label: 'Аналитика', icon: 'chart', to: { name: 'my-analytics' } },
+  ],
+  DEVELOPER: [
+    { label: 'Мои метрики', icon: 'chart', to: { name: 'my-analytics' } },
+    { label: 'Внутренние вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
+    { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
+    { label: 'Моя команда', icon: 'team', to: { name: 'teams' } },
+    { label: 'Мой профиль', icon: 'user', to: { name: 'profile' } },
+  ],
+  MANAGER: [
+    { label: 'Панель найма', icon: 'grade', to: { name: 'hiring-analytics' } },
+    stub('productivity'),
+    stub('reports'),
+    { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
+    { label: 'Отклики', icon: 'send', to: { name: 'applications' } },
+    { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
+    { label: 'Команды', icon: 'team', to: { name: 'teams' } },
+    { label: 'Сотрудники', icon: 'users', to: { name: 'persons' } },
+  ],
+  ADMIN: [
+    stub('services'),
+    stub('system-log'),
+    { label: 'Справочники', icon: 'book', to: { name: 'admin-companies' } },
+    { label: 'Пользователи', icon: 'users', to: { name: 'persons' } },
+    { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
+    { label: 'Отклики', icon: 'send', to: { name: 'applications' } },
+    { label: 'Контесты', icon: 'code', to: { name: 'contests' } },
+    { label: 'Задачи', icon: 'task', to: { name: 'tasks' } },
+    { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
+    { label: 'Команды', icon: 'team', to: { name: 'teams' } },
+    stub('settings'),
+  ],
+}
 
 export function visibleNavItems(role: Role | null | undefined): NavItem[] {
-  return navItems.filter((item) => {
-    if (item.public) return true
-    if (!role) return false
-    return !item.roles || item.roles.includes(role)
-  })
+  return role ? roleNav[role] : guestNav
 }
 
 export function homeRoute(role: Role | null | undefined): RouteLocationRaw {
