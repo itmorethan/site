@@ -7,6 +7,7 @@ import type { LeaderboardFilter } from '@/features/vacancies/api'
 import LeaderboardCandidateModal from '@/features/vacancies/components/LeaderboardCandidateModal.vue'
 import ScheduleInterviewModal from '@/features/interviews/components/ScheduleInterviewModal.vue'
 import {
+  PageHeader,
   BaseButton,
   BaseCard,
   BaseInput,
@@ -142,79 +143,15 @@ function resetWeights() {
 </script>
 
 <template>
-  <div class="page page-wide">
-    <div class="back-link">
-      <RouterLink :to="backTo">← Вернуться к вакансии</RouterLink>
-    </div>
-
-    <div class="page-header">
-      <div>
-        <h1>Лидерборд кандидатов</h1>
-        <p v-if="vacancy" class="muted subtitle">{{ vacancy.title }} · {{ vacancy.company.name }}</p>
-      </div>
-    </div>
-
-
-    <div class="page-sidebar">
-      <BaseCard tag="aside" padding="sm" class="stack">
-        <div class="row">
-          <h3>Веса и фильтры</h3>
-          <span class="spacer" />
-          <BaseButton size="sm" variant="ghost" @click="resetWeights">Сбросить</BaseButton>
-        </div>
-
-        <div class="stack-sm">
-          <label v-for="field in WEIGHT_FIELDS" :key="field.key" class="weight-row">
-            <span class="weight-row__top">
-              <span>{{ field.label }}</span>
-              <strong>{{ weights[field.key].toFixed(1) }}</strong>
-            </span>
-            <input
-              v-model.number="weights[field.key]"
-              type="range"
-              min="0"
-              max="5"
-              step="0.1"
-              class="weight-range"
-              @input="page = 0"
-            />
-          </label>
-        </div>
-
-        <BaseInput
-          v-model="minScore"
-          label="Минимальный балл"
-          type="number"
-          min="0"
-          step="1"
-          placeholder="0"
-          @update:model-value="page = 0"
+  <div class="page">
+    <div class="work">
+      <section class="work__main">
+        <PageHeader
+          title="Лидерборд кандидатов"
+          :subtitle="vacancy ? `${vacancy.title} · ${vacancy.company.name}` : undefined"
+          :crumbs="[{ label: 'Вакансия', to: backTo }, { label: 'Лидерборд' }]"
         />
 
-        <BaseSelect
-          v-model="status"
-          label="Статус заявки"
-          placeholder="Любой статус"
-          :options="statusOptions"
-          @update:model-value="page = 0"
-        />
-
-        <div v-if="skills.length" class="stack-sm">
-          <span class="field-label">Навыки</span>
-          <div class="skills-wrap">
-            <SkillTag
-              v-for="skill in skills"
-              :key="skill.id"
-              :label="skill.name"
-              :active="selectedSkillIds.includes(skill.id)"
-              clickable
-              @click="toggleSkill(skill.id)"
-            />
-          </div>
-        </div>
-      </BaseCard>
-
-      <section>
         <EmptyState v-if="errorMessage" tone="danger" title="Ошибка загрузки" :description="errorMessage" />
         <EmptyState v-else-if="loading" title="Рассчитываем рейтинг кандидатов…" />
         <EmptyState
@@ -224,59 +161,117 @@ function resetWeights() {
         />
 
         <template v-else>
-          <BaseCard padding="none" class="table-card">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Кандидат</th>
-                  <th>Статус</th>
-                  <th>Итоговый балл</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(entry, idx) in entries" :key="entry.applicationId">
-                  <td><strong>{{ page * 20 + idx + 1 }}</strong></td>
-                  <td>
-                    <button type="button" class="candidate-link" @click="selectedEntry = entry">
-                      {{ entry.candidate.name }}
-                    </button>
-                  </td>
-                  <td>
-                    <StatusBadge
-                      :tone="applicationStatusTone[entry.status]"
-                      :label="applicationStatusLabel[entry.status]"
-                    />
-                  </td>
-                  <td>
-                    <StatusBadge tone="info" :label="entry.score.toFixed(2)" />
-                  </td>
-                  <td>
-                    <div class="row actions">
+          <BaseCard padding="none">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th class="num">#</th>
+                    <th>Кандидат</th>
+                    <th>Статус</th>
+                    <th class="num">Итоговый балл</th>
+                    <th><span class="visually-hidden">Действия</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(entry, idx) in entries" :key="entry.applicationId">
+                    <td class="num muted">{{ page * 20 + idx + 1 }}</td>
+                    <td>
+                      <button type="button" class="candidate-link" @click="selectedEntry = entry">
+                        {{ entry.candidate.name }}
+                      </button>
+                    </td>
+                    <td>
+                      <StatusBadge
+                        :tone="applicationStatusTone[entry.status]"
+                        :label="applicationStatusLabel[entry.status]"
+                      />
+                    </td>
+                    <td class="num"><strong>{{ entry.score.toFixed(2) }}</strong></td>
+                    <td class="r">
                       <BaseButton
                         v-if="canSchedule"
                         size="sm"
                         variant="secondary"
+                        icon="calendar"
                         @click="scheduleAppId = entry.applicationId"
                       >
                         Интервью
                       </BaseButton>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </BaseCard>
 
           <PaginationBar
             :page="page"
             :total-pages="totalPages"
             :total-elements="totalElements"
+            :page-size="20"
+            noun="кандидатов"
             @update:page="page = $event"
           />
         </template>
       </section>
+
+      <BaseCard tag="aside" class="work__side" title="Веса и фильтры">
+        <template #actions>
+          <BaseButton size="sm" variant="tertiary" @click="resetWeights">Сбросить</BaseButton>
+        </template>
+        <div class="stack">
+          <div class="stack-sm">
+            <label v-for="field in WEIGHT_FIELDS" :key="field.key" class="weight-row">
+              <span class="weight-row__top">
+                <span>{{ field.label }}</span>
+                <strong class="tnum">{{ weights[field.key].toFixed(1) }}</strong>
+              </span>
+              <input
+                v-model.number="weights[field.key]"
+                type="range"
+                min="0"
+                max="5"
+                step="0.1"
+                class="weight-range"
+                @input="page = 0"
+              />
+            </label>
+          </div>
+
+          <BaseInput
+            v-model="minScore"
+            label="Минимальный балл"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="0"
+            @update:model-value="page = 0"
+          />
+
+          <BaseSelect
+            v-model="status"
+            label="Статус заявки"
+            placeholder="Любой статус"
+            :options="statusOptions"
+            @update:model-value="page = 0"
+          />
+
+          <div v-if="skills.length" class="stack-sm">
+            <span class="t-label">Навыки</span>
+            <div class="chips">
+              <SkillTag
+                v-for="skill in skills"
+                :key="skill.id"
+                :label="skill.name"
+                :active="selectedSkillIds.includes(skill.id)"
+                clickable
+                @click="toggleSkill(skill.id)"
+              />
+            </div>
+          </div>
+        </div>
+      </BaseCard>
     </div>
 
     <LeaderboardCandidateModal
@@ -296,15 +291,6 @@ function resetWeights() {
 </template>
 
 <style scoped>
-.back-link {
-  margin-bottom: var(--space-m);
-  font-size: var(--font-size-s);
-}
-
-.subtitle {
-  margin: var(--space-xs) 0 0;
-}
-
 .weight-row {
   display: flex;
   flex-direction: column;
@@ -323,24 +309,13 @@ function resetWeights() {
   accent-color: var(--color-primary);
 }
 
-.field-label {
-  font-size: var(--font-size-s);
-  font-weight: 500;
-}
-
-.skills-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
 .candidate-link {
   padding: 0;
   border: none;
   background: transparent;
   font: inherit;
   font-weight: 600;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
   cursor: pointer;
   text-align: left;
 }
@@ -349,11 +324,4 @@ function resetWeights() {
   text-decoration: underline;
 }
 
-.table-card {
-  overflow-x: auto;
-}
-
-.actions {
-  justify-content: flex-end;
-}
 </style>

@@ -298,7 +298,7 @@ async function confirmDelete() {
             <tr v-for="item in persons" :key="item.id">
               <td><strong>{{ item.name }}</strong></td>
               <td class="muted">{{ item.email }}</td>
-              <td><StatusBadge tone="info" :label="roleDisplayLabel[item.role]" /></td>
+              <td><StatusBadge outline :label="roleDisplayLabel[item.role]" /></td>
               <td class="muted">{{ item.company?.name || '—' }}</td>
               <td class="muted">{{ item.team?.name || '—' }}</td>
               <td class="muted">{{ item.githubUsername || '—' }}</td>

@@ -4,14 +4,23 @@ let previousBodyOverflow = ''
 </script>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { useId, watch } from 'vue'
+import IconButton from './IconButton.vue'
 
 const open = defineModel<boolean>('open', { default: false })
 
+/**
+ * Use a modal only for tasks that need interruption or protected focus: confirmations, destructive actions,
+ * short forms tied to one record. Everything else belongs on the page or in the side panel.
+ * Footer convention: optional tertiary link on the left (`.ui-modal__footer-start`), «Отмена» + main action on the right.
+ */
 const { title = undefined, size = 'md' } = defineProps<{
   title?: string
+  /** sm 400px · md 560px · lg 800px */
   size?: 'sm' | 'md' | 'lg'
 }>()
+
+const titleId = useId()
 
 watch(
   open,
@@ -42,24 +51,34 @@ watch(
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="ui-modal-backdrop" role="dialog" aria-modal="true" @click.self="open = false">
-      <div class="ui-modal" :data-size="size">
-        <header v-if="title || $slots.header" class="ui-modal__header">
-          <slot name="header">
-            <h2 class="ui-modal__title">{{ title }}</h2>
-          </slot>
-          <button type="button" class="ui-modal__close" aria-label="Закрыть" @click="open = false">✕</button>
-        </header>
+    <Transition name="ui-modal">
+      <div v-if="open" class="ui-modal-backdrop" @click.self="open = false">
+        <div
+          class="ui-modal"
+          :data-size="size"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="title || $slots.header ? titleId : undefined"
+        >
+          <header v-if="title || $slots.header" class="ui-modal__header">
+            <div :id="titleId" class="ui-modal__heading">
+              <slot name="header">
+                <h2 class="ui-modal__title">{{ title }}</h2>
+              </slot>
+            </div>
+            <IconButton icon="x" label="Закрыть" @click="open = false" />
+          </header>
 
-        <div class="ui-modal__body">
-          <slot />
+          <div class="ui-modal__body">
+            <slot />
+          </div>
+
+          <footer v-if="$slots.footer" class="ui-modal__footer">
+            <slot name="footer" />
+          </footer>
         </div>
-
-        <footer v-if="$slots.footer" class="ui-modal__footer">
-          <slot name="footer" />
-        </footer>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -67,7 +86,7 @@ watch(
 .ui-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -81,22 +100,21 @@ watch(
   display: flex;
   flex-direction: column;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-l);
   box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
 
 .ui-modal[data-size='sm'] {
-  max-width: 440px;
+  max-width: 400px;
 }
 
 .ui-modal[data-size='md'] {
-  max-width: 640px;
+  max-width: 560px;
 }
 
 .ui-modal[data-size='lg'] {
-  max-width: 900px;
+  max-width: 800px;
 }
 
 .ui-modal__header {
@@ -104,42 +122,59 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: var(--space-m);
-  padding: var(--space-m) var(--space-l);
+  padding: var(--space-ml) var(--space-s) var(--space-ml) var(--space-l);
   border-bottom: 1px solid var(--color-border);
+}
+
+.ui-modal__heading {
+  min-width: 0;
 }
 
 .ui-modal__title {
   margin: 0;
-  font-size: var(--font-size-l);
-}
-
-.ui-modal__close {
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 18px;
-  cursor: pointer;
-  padding: var(--space-xs);
-  border-radius: var(--radius-s);
-  line-height: 1;
-}
-
-.ui-modal__close:hover {
-  background: var(--color-surface-subtle);
-  color: var(--color-text);
+  font: var(--font-weight-bold) var(--font-size-2xl) / var(--line-height-2xl) var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 .ui-modal__body {
-  padding: var(--space-l);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-ml) var(--space-l);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .ui-modal__footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-s);
   padding: var(--space-m) var(--space-l);
   border-top: 1px solid var(--color-border);
+}
+
+.ui-modal__footer :slotted(.ui-modal__footer-start) {
+  margin-right: auto;
+}
+
+.ui-modal-enter-active,
+.ui-modal-leave-active {
+  transition: opacity var(--duration) var(--ease-out);
+}
+
+.ui-modal-enter-active .ui-modal,
+.ui-modal-leave-active .ui-modal {
+  transition: transform var(--duration) var(--ease-out);
+}
+
+.ui-modal-enter-from,
+.ui-modal-leave-to {
+  opacity: 0;
+}
+
+.ui-modal-enter-from .ui-modal,
+.ui-modal-leave-to .ui-modal {
+  transform: translateY(8px) scale(0.98);
 }
 </style>

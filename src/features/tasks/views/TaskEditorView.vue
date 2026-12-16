@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ApiError } from '@/shared/api/http'
 import type { TestCase } from '@/features/tasks/types'
 import {
+  BackLink,
   BaseButton,
   BaseCard,
   BaseInput,
@@ -188,7 +189,7 @@ async function onZipUpload(event: Event) {
 <template>
   <div class="page">
     <div class="back-link">
-      <RouterLink :to="{ name: 'tasks' }">← Банк задач</RouterLink>
+      <BackLink :to="{ name: 'tasks' }">Банк задач</BackLink>
     </div>
 
 

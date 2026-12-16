@@ -1,131 +1,220 @@
-/* The only place where colors, spacing, typography, radii and shadows are defined. */
+/*
+ * Design tokens — the only place where colors, type, spacing, radii, shadows and motion are defined.
+ * Source of truth: DESIGN.md (root). Usage rules: GUIDELINES.md (root).
+ *
+ * Rules (see GUIDELINES.md):
+ *  - Components never use raw hex / px values for color, radius, shadow or font size — only these tokens.
+ *  - Text in a status color always uses the plain token (`--color-success`), graphics use `*-strong`,
+ *    tinted backgrounds use `*-soft`. The pairs are checked for WCAG AA in both themes.
+ *  - The dark theme is its own palette, not an inversion. Add every new color to both blocks.
+ */
+
 :root {
   color-scheme: light;
 
-  --color-brand: #d6001c;
-  --color-brand-hover: #b80018;
+  /* ---------- Accent: ITMO blue. Actions and the current section only ---------- */
+  --color-primary: #1846c7;          /* fills, borders, focus */
+  --color-primary-hover: #1640b6;
+  --color-primary-active: #143aa4;
+  --color-primary-soft: #edf0fb;     /* current nav tab, selected tag, info banner */
+  --color-primary-muted: #c8d3f2;    /* disabled primary button, selection, duration bars */
+  --color-primary-text: #1846c7;     /* links and blue text on surfaces */
+  --color-on-primary: #ffffff;
+  --color-focus: #1846c7;
+
+  --color-brand: #1846c7;            /* logo tile */
   --color-on-brand: #ffffff;
 
-  --color-primary: #1785e5;
-  --color-primary-hover: #0f72ca;
-  --color-primary-soft: #e8f3fc;
+  /* ---------- Status colors: text / strong (graphics) / soft (fill) ---------- */
+  --color-success: #157a46;
+  --color-success-strong: #1b9f5b;
+  --color-success-soft: #e8f6ee;
 
-  --color-danger: #d6001c;
-  --color-danger-hover: #b80018;
-  --color-danger-soft: #fdebed;
+  --color-danger: #c8174a;           /* danger text and outlines */
+  --color-danger-hover: #a9123e;
+  --color-danger-strong: #ee215b;    /* graphics: rings, dots, error borders */
+  --color-danger-fill: #c8174a;      /* solid danger button, unread counters (white text) */
+  --color-danger-fill-hover: #a9123e;
+  --color-on-danger: #ffffff;
+  --color-danger-soft: #feedf2;
 
-  --color-success: #1f9d55;
-  --color-success-soft: #e6f6ec;
+  --color-warning: #8f5300;
+  --color-warning-strong: #e08a00;
+  --color-warning-soft: #fff3dc;
 
-  --color-warning: #c87400;
-  --color-warning-soft: #fff3db;
+  --color-process: #5338c9;          /* process marks: «вторая проверка», current stage */
+  --color-process-strong: #6b4ee6;
+  --color-process-soft: #f1eefd;
 
-  --color-accent: #6346e0;
-  --color-accent-soft: #efebfc;
+  /* ---------- Neutrals ---------- */
+  --color-text: #333333;
+  --color-text-secondary: #5c5c5c;
+  --color-text-muted: #6b6b6b;       /* lowest AA-safe text on white and on background */
+  --color-text-disabled: #adadad;
+  --color-icon: #5c5c5c;
 
-  --color-text: #1c1d1f;
-  --color-text-secondary: #4a5059;
-  --color-text-muted: #666d78;
+  --color-background: #f7f7f7;       /* page ground */
+  --color-surface: #ffffff;          /* blocks, bars, panels, modals */
+  --color-surface-subtle: #f7f7f7;   /* inset rows, disabled fields, segmented track */
+  --color-surface-hover: #efefef;    /* hover fill of menu items, tabs, icon buttons */
+  --color-border: #e7e7e7;           /* hairlines, block borders */
+  --color-border-strong: #d6d6d6;    /* control borders */
 
-  --color-border: #dfe3ea;
-  --color-border-strong: #c2c8d2;
-  --color-background: #f5f6f8;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #eef0f4;
-  --color-on-primary: #ffffff;
-
-  --color-header-bg: #ffffff;
-  --color-header-surface: #f0f2f5;
-  --color-header-border: #dfe3ea;
-  --color-header-text: #1c1d1f;
-  --color-header-muted: #545b66;
+  --color-ring-track: #e7e7e7;
+  --color-skeleton: #efefef;
+  --color-tooltip-bg: #333333;
+  --color-tooltip-text: #ffffff;
 
   --color-video: #1c1d21;
-  --color-overlay: rgb(18 20 24 / 52%);
+  --color-overlay: rgb(20 22 26 / 48%);
   --color-on-overlay: #ffffff;
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
-  --font-size-xs: 12px;
-  --font-size-s: 13px;
-  --font-size-m: 15px;
-  --font-size-l: 20px;
-  --font-size-xl: 28px;
+  /* Live-coding cursors (one per participant) */
+  --cursor-1: #1846c7;
+  --cursor-2: #c8174a;
+  --cursor-3: #1b9f5b;
+  --cursor-4: #e08a00;
+  --cursor-5: #6b4ee6;
 
+  /* ---------- Typography ---------- */
+  --font-display: 'Onest', 'Open Sans', system-ui, sans-serif;  /* headings, block titles, big numbers */
+  --font-sans: 'Open Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --font-size-2xs: 11px;   /* counters only */
+  --font-size-xs: 12px;    /* small, labels, table heads */
+  --font-size-s: 13px;     /* meta lines, banners */
+  --font-size-m: 14px;     /* body */
+  --font-size-l: 16px;     /* lead, block titles */
+  --font-size-xl: 18px;    /* vacancy titles in lists */
+  --font-size-2xl: 24px;   /* H2, modal titles */
+  --font-size-3xl: 30px;   /* H1 */
+  --font-size-score: 32px; /* big score ring */
+
+  --line-height-xs: 18px;
+  --line-height-s: 20px;
+  --line-height-m: 22px;
+  --line-height-l: 24px;
+  --line-height-xl: 26px;
+  --line-height-2xl: 32px;
+  --line-height-3xl: 40px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-2xs: 2px;
   --space-xs: 4px;
   --space-s: 8px;
+  --space-sm: 12px;
   --space-m: 16px;
+  --space-ml: 20px;
   --space-l: 24px;
   --space-xl: 32px;
+  --space-2xl: 48px;
 
-  --radius-s: 8px;
-  --radius-m: 12px;
-  --radius-l: 16px;
+  /* ---------- Shape ---------- */
+  --radius-xs: 4px;    /* tags, badges, verdicts, segments */
+  --radius-s: 4px;     /* legacy alias of xs */
+  --radius-m: 6px;     /* every component: buttons, inputs, blocks, menus */
+  --radius-brand: 8px; /* logo tile */
+  --radius-l: 12px;    /* modals */
   --radius-pill: 999px;
 
-  --shadow-card: 0 1px 4px rgb(28 29 31 / 6%), 0 2px 10px rgb(28 29 31 / 4%);
-  --shadow-card-hover: 0 6px 20px rgb(28 29 31 / 10%);
-  --shadow-modal: 0 16px 48px rgb(0 0 0 / 22%);
+  /* ---------- Elevation: blocks are flat, only floating layers cast shadows ---------- */
+  --shadow-dropdown: 0 0 1px rgb(33 37 41 / 32%), 0 4px 6px rgb(33 37 41 / 20%);
+  --shadow-popover: 0 8px 30px rgb(0 0 0 / 10%);
+  --shadow-toast: 0 6px 16px rgb(0 0 0 / 12%);
+  --shadow-modal: 0 16px 48px rgb(0 0 0 / 18%);
+  --shadow-knob: 0 1px 2px rgb(0 0 0 / 20%);
 
-  --cursor-1: #1785e5;
-  --cursor-2: #d6001c;
-  --cursor-3: #1f9d55;
-  --cursor-4: #c87400;
-  --cursor-5: #6346e0;
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration: 180ms;
+  --duration-slow: 600ms;
+
+  /* ---------- Layout ---------- */
+  --appbar-height: 56px;
+  --tabsbar-height: 48px;
+  --header-height: calc(var(--appbar-height) + var(--tabsbar-height) + 1px);
+  --side-panel-width: 380px;
+  --content-max: 1600px;
+  --page-padding: 32px;
+
+  --z-header: 100;
+  --z-dropdown: 200;
+  --z-modal: 1000;
+  --z-toast: 1100;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-brand: #e61e36;
-  --color-brand-hover: #ff334b;
+  --color-primary: #3561e0;
+  --color-primary-hover: #4570ea;
+  --color-primary-active: #2b53c9;
+  --color-primary-soft: #1f2b4d;
+  --color-primary-muted: #2a3966;
+  --color-primary-text: #8eaaff;
+  --color-on-primary: #ffffff;
+  --color-focus: #8eaaff;
+
+  --color-brand: #3561e0;
   --color-on-brand: #ffffff;
 
-  --color-primary: #3b9eff;
-  --color-primary-hover: #5cb0ff;
-  --color-primary-soft: rgb(59 158 255 / 16%);
+  --color-success: #6fd9a0;
+  --color-success-strong: #3dbe7b;
+  --color-success-soft: #16332a;
 
-  --color-danger: #ff4d5e;
-  --color-danger-hover: #ff6b79;
-  --color-danger-soft: rgb(255 77 94 / 16%);
+  --color-danger: #ff8aa8;
+  --color-danger-hover: #ffa3bb;
+  --color-danger-strong: #ff5c86;
+  --color-danger-fill: #d41e4c;
+  --color-danger-fill-hover: #e5305d;
+  --color-on-danger: #ffffff;
+  --color-danger-soft: #3a1a25;
 
-  --color-success: #3cc47e;
-  --color-success-soft: rgb(60 196 126 / 16%);
+  --color-warning: #f5c06a;
+  --color-warning-strong: #f0a73a;
+  --color-warning-soft: #3a2c12;
 
-  --color-warning: #f2a93b;
-  --color-warning-soft: rgb(242 169 59 / 16%);
+  --color-process: #b3a3ff;
+  --color-process-strong: #9c87ff;
+  --color-process-soft: #29224a;
 
-  --color-accent: #9a85ff;
-  --color-accent-soft: rgb(154 133 255 / 16%);
+  --color-text: #e8eaed;
+  --color-text-secondary: #b4b9c2;
+  --color-text-muted: #8c929c;
+  --color-text-disabled: #5a606a;
+  --color-icon: #a3a9b3;
 
-  --color-text: #eef0f4;
-  --color-text-secondary: #b4b9c4;
-  --color-text-muted: #8a92a1;
+  --color-background: #121418;
+  --color-surface: #1a1d22;
+  --color-surface-subtle: #20242a;
+  --color-surface-hover: #262a31;
+  --color-border: #2c3038;
+  --color-border-strong: #3a3f48;
 
-  --color-border: #2f333c;
-  --color-border-strong: #434956;
-  --color-background: #141518;
-  --color-surface: #1e2025;
-  --color-surface-subtle: #282b32;
-  --color-on-primary: #ffffff;
-
-  --color-header-bg: #181a1f;
-  --color-header-surface: #252830;
-  --color-header-border: #2f333c;
-  --color-header-text: #eef0f4;
-  --color-header-muted: #9aa1ae;
+  --color-ring-track: #2c3038;
+  --color-skeleton: #262a31;
+  --color-tooltip-bg: #e8eaed;
+  --color-tooltip-text: #1a1d22;
 
   --color-video: #0d0e11;
-  --color-overlay: rgb(0 0 0 / 70%);
+  --color-overlay: rgb(0 0 0 / 60%);
   --color-on-overlay: #ffffff;
 
-  --shadow-card: 0 2px 10px rgb(0 0 0 / 32%);
-  --shadow-card-hover: 0 8px 24px rgb(0 0 0 / 45%);
-  --shadow-modal: 0 20px 56px rgb(0 0 0 / 60%);
+  --cursor-1: #8eaaff;
+  --cursor-2: #ff8aa8;
+  --cursor-3: #6fd9a0;
+  --cursor-4: #f5c06a;
+  --cursor-5: #b3a3ff;
 
-  --cursor-1: #3b9eff;
-  --cursor-2: #ff4d5e;
-  --cursor-3: #3cc47e;
-  --cursor-4: #f2a93b;
-  --cursor-5: #9a85ff;
+  --shadow-dropdown: 0 0 0 1px #3a3f48, 0 8px 20px rgb(0 0 0 / 50%);
+  --shadow-popover: 0 0 0 1px #3a3f48, 0 12px 32px rgb(0 0 0 / 50%);
+  --shadow-toast: 0 0 0 1px #3a3f48, 0 8px 20px rgb(0 0 0 / 50%);
+  --shadow-modal: 0 0 0 1px #3a3f48, 0 20px 56px rgb(0 0 0 / 60%);
 }

@@ -31,7 +31,7 @@ export class TextOperation {
     this.baseLength += n
     this.targetLength += n
     const last = this.ops.length - 1
-    if (last >= 0 && isRetain(this.ops[last])) this.ops[last] = (this.ops[last] as number) + n
+    if (last >= 0 && isRetain(this.ops[last])) this.ops[last] = (this.ops[last]) + n
     else this.ops.push(n)
     return this
   }
@@ -42,7 +42,7 @@ export class TextOperation {
     const ops = this.ops
     const last = ops.length - 1
     if (last >= 0 && isInsert(ops[last])) {
-      ops[last] = (ops[last] as string) + text
+      ops[last] = (ops[last]) + text
     } else if (last >= 0 && isDelete(ops[last])) {
       if (last >= 1 && isInsert(ops[last - 1])) ops[last - 1] = (ops[last - 1] as string) + text
       else ops.splice(last, 0, text)
@@ -56,7 +56,7 @@ export class TextOperation {
     if (n <= 0) return this
     this.baseLength += n
     const last = this.ops.length - 1
-    if (last >= 0 && isDelete(this.ops[last])) this.ops[last] = (this.ops[last] as number) - n
+    if (last >= 0 && isDelete(this.ops[last])) this.ops[last] = (this.ops[last]) - n
     else this.ops.push(-n)
     return this
   }
@@ -259,10 +259,11 @@ export class TextOperation {
     let newIndex = index
     let remaining = index
     for (const op of this.ops) {
-      if (isRetain(op)) {
-        remaining -= op
-      } else if (isInsert(op)) {
+      // Plain typeof checks: the negative branch of the `isRetain` guard would narrow deletes to `never`.
+      if (typeof op === 'string') {
         newIndex += op.length
+      } else if (op > 0) {
+        remaining -= op
       } else {
         newIndex -= Math.min(remaining, -op)
         remaining += op

@@ -16,7 +16,7 @@ export const recordingLabel: Record<RecordingStatus, string> = {
 export const recordingTone: Record<RecordingStatus, BadgeTone> = {
   NONE: 'neutral',
   STARTING: 'info',
-  RECORDING: 'accent',
+  RECORDING: 'danger',
   PROCESSING: 'warning',
   AVAILABLE: 'success',
   FAILED: 'danger',

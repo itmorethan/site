@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/shared/api/http'
 import type { VacancyStatus } from '@/shared/api/types'
 import {
+  BackLink,
   BaseButton,
   BaseCard,
   BaseSelect,
@@ -150,7 +151,7 @@ async function detachContest(contestId: string) {
 <template>
   <div class="page">
     <div class="back-link">
-      <RouterLink :to="{ name: 'vacancies' }">← Все вакансии</RouterLink>
+      <BackLink :to="{ name: 'vacancies' }">Все вакансии</BackLink>
     </div>
 
 

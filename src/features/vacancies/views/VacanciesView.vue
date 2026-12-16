@@ -4,11 +4,13 @@ import { ApiError } from '@/shared/api/http'
 import type { SortDirection, VacancyStatus } from '@/shared/api/types'
 import type { VacancyFilter } from '@/features/vacancies/api'
 import {
+  AppIcon,
   BaseButton,
   BaseCard,
   BaseInput,
   BaseSelect,
   EmptyState,
+  PageHeader,
   PaginationBar,
   SkillTag,
   StatusBadge,
@@ -31,6 +33,7 @@ const status = ref<VacancyStatus | ''>('')
 const selectedSkillIds = ref<string[]>([])
 const sortOption = ref('createdAt:desc')
 const page = ref(0)
+const PAGE_SIZE = 12
 
 const { value: search, flush: flushSearch } = useDebouncedRef(searchDraft, 350, () => {
   page.value = 0
@@ -49,7 +52,7 @@ const filter = computed<VacancyFilter>(() => {
   const parsedSalary = debouncedMinSalary.value !== '' ? Number(debouncedMinSalary.value) : null
   return {
     page: page.value,
-    size: 12,
+    size: PAGE_SIZE,
     sort,
     order,
     search: search.value.trim() || undefined,
@@ -69,7 +72,6 @@ const vacancies = computed(() => vacanciesQuery.data.value?.content ?? [])
 const totalElements = computed(() => vacanciesQuery.data.value?.totalElements ?? 0)
 const totalPages = computed(() => vacanciesQuery.data.value?.totalPages ?? 0)
 const loading = computed(() => vacanciesQuery.isPending.value)
-const fetching = computed(() => vacanciesQuery.isFetching.value)
 const errorMessage = computed(() => {
   const err = vacanciesQuery.error.value
   if (!err) return null
@@ -77,6 +79,9 @@ const errorMessage = computed(() => {
 })
 
 const skills = computed(() => skillsQuery.data.value ?? [])
+const selectedSkills = computed(() => skills.value.filter((skill) => selectedSkillIds.value.includes(skill.id)))
+const companyName = computed(() => companyOptions.value.find((c) => c.value === companyId.value)?.label ?? '')
+const isCandidate = computed(() => person.value?.role === 'CANDIDATE')
 const companyOptions = computed<SelectOption[]>(() =>
   (companiesQuery.data.value?.content ?? []).map((company) => ({
     value: company.id,
@@ -137,222 +142,311 @@ function resetFilters() {
 
 <template>
   <div class="page">
-    <div class="page-header">
-      <h1>Вакансии</h1>
-      <BaseButton v-if="person?.role === 'TEAM_LEAD'" variant="primary" :to="{ name: 'vacancy-create' }">
-        Создать вакансию
-      </BaseButton>
-    </div>
+    <div class="work">
+      <div class="work__main">
+        <PageHeader
+          title="Вакансии"
+          :subtitle="isCandidate ? 'Отклик занимает пару минут: анкета и резюме подставятся из профиля.' : undefined"
+        >
+          <template v-if="person?.role === 'TEAM_LEAD'" #actions>
+            <BaseButton variant="primary" icon="plus" :to="{ name: 'vacancy-create' }">Создать вакансию</BaseButton>
+          </template>
+        </PageHeader>
 
-    <form class="search-bar" @submit.prevent="applySearch">
-      <BaseInput
-        v-model="searchDraft"
-        class="search-bar__input"
-        type="search"
-        placeholder="Должность, технологии или ключевые слова"
-      />
-      <BaseButton variant="primary" type="submit" :loading="fetching && !loading">Найти</BaseButton>
-    </form>
-
-    <div class="page-sidebar">
-      <BaseCard tag="aside" padding="sm" class="filters stack">
-        <div class="row">
-          <h3>Фильтры</h3>
-          <span class="spacer" />
-          <BaseButton v-if="hasActiveFilters" size="sm" variant="ghost" @click="resetFilters">Сбросить</BaseButton>
-        </div>
-
-        <BaseInput v-model="city" label="Город" placeholder="Санкт-Петербург" />
-
-        <BaseInput
-          v-model="minSalary"
-          label="Зарплата от, ₽"
-          type="number"
-          min="0"
-          step="10000"
-          placeholder="100000"
-        />
-
-        <BaseSelect
-          v-model="companyId"
-          label="Компания"
-          placeholder="Все компании"
-          :options="companyOptions"
-          @update:model-value="page = 0"
-        />
-
-        <BaseSelect
-          v-if="isStaff"
-          v-model="status"
-          label="Статус вакансии"
-          placeholder="Любой статус"
-          :options="statusOptions"
-          @update:model-value="page = 0"
-        />
-
-        <div v-if="skills.length" class="stack-sm">
-          <span class="filters__label">Навыки</span>
-          <div class="skills-wrap">
-            <SkillTag
-              v-for="skill in skills"
-              :key="skill.id"
-              :label="skill.name"
-              :active="selectedSkillIds.includes(skill.id)"
-              clickable
-              @click="toggleSkill(skill.id)"
+        <div>
+          <form class="toolbar" role="search" @submit.prevent="applySearch">
+            <BaseInput
+              v-model="searchDraft"
+              class="toolbar__search"
+              type="search"
+              icon="search"
+              aria-label="Поиск вакансий"
+              placeholder="Должность, технология или ключевое слово"
             />
+            <BaseSelect
+              v-model="sortOption"
+              class="toolbar__sort"
+              icon="sort"
+              aria-label="Сортировка"
+              :options="sortOptions"
+              @update:model-value="page = 0"
+            />
+          </form>
+
+          <div class="toolbar toolbar--chips">
+            <div class="chips">
+              <span class="muted toolbar__count">
+                <template v-if="loading">Загрузка…</template>
+                <template v-else>Найдено {{ totalElements }}</template>
+              </span>
+              <SkillTag
+                v-for="skill in selectedSkills"
+                :key="skill.id"
+                :label="skill.name"
+                active
+                removable
+                @remove="toggleSkill(skill.id)"
+              />
+              <SkillTag v-if="debouncedCity.trim()" :label="debouncedCity.trim()" active removable @remove="city = ''; flushCity()" />
+              <SkillTag v-if="companyName" :label="companyName" active removable @remove="companyId = ''; page = 0" />
+            </div>
+            <BaseButton v-if="hasActiveFilters" size="sm" variant="tertiary" @click="resetFilters">Сбросить всё</BaseButton>
           </div>
         </div>
-      </BaseCard>
 
-      <section class="results">
-        <div class="results__toolbar">
-          <span class="secondary">
-            <template v-if="!loading">Найдено вакансий: <strong>{{ totalElements }}</strong></template>
-            <template v-else>Загрузка вакансий…</template>
-          </span>
-          <BaseSelect
-            v-model="sortOption"
-            class="results__sort"
-            :options="sortOptions"
-            @update:model-value="page = 0"
-          />
+        <EmptyState v-if="errorMessage" tone="danger" title="Не удалось загрузить вакансии" :description="errorMessage" />
+        <div v-else-if="loading" class="vacancy-list" aria-busy="true">
+          <BaseCard v-for="n in 3" :key="n" class="vacancy-skeleton">
+            <span class="skeleton" style="width: 40%; height: 18px" />
+            <span class="skeleton" style="width: 25%" />
+            <span class="skeleton" style="width: 55%" />
+          </BaseCard>
         </div>
-
-        <EmptyState v-if="errorMessage" tone="danger" title="Ошибка загрузки" :description="errorMessage" />
-        <EmptyState v-else-if="loading" title="Ищем подходящие вакансии…" />
         <EmptyState
           v-else-if="!vacancies.length"
-          title="Вакансии не найдены"
-          description="Попробуйте изменить параметры поиска или сбросить фильтры."
+          title="Ничего не нашлось"
+          description="Попробуйте убрать часть фильтров или поискать по другой технологии."
         >
           <template v-if="hasActiveFilters" #actions>
             <BaseButton variant="secondary" @click="resetFilters">Сбросить фильтры</BaseButton>
           </template>
         </EmptyState>
 
-        <div v-else class="stack">
-          <BaseCard v-for="vacancy in vacancies" :key="vacancy.id" tag="article" interactive class="vacancy-card">
-            <div class="vacancy-card__top">
-              <RouterLink class="vacancy-card__title" :to="{ name: 'vacancy-detail', params: { vacancyId: vacancy.id } }">
-                {{ vacancy.title }}
-              </RouterLink>
-              <StatusBadge
-                v-if="isStaff || vacancy.status !== 'OPEN'"
-                :tone="vacancyStatusTone[vacancy.status]"
-                :label="vacancyStatusLabel[vacancy.status]"
-              />
-            </div>
-
-            <div class="vacancy-card__salary">{{ formatSalary(vacancy.salary) }}</div>
-
-            <div class="vacancy-card__meta">
-              <span class="vacancy-card__company">{{ vacancy.companyName }}</span>
-              <span v-if="vacancy.city" class="muted">· {{ vacancy.city }}</span>
-              <span class="muted">· {{ formatDate(vacancy.createdAt) }}</span>
-            </div>
-
-            <div class="row vacancy-card__actions">
-              <BaseButton
-                v-if="person?.role === 'CANDIDATE' && vacancy.status === 'OPEN'"
-                size="sm"
-                variant="primary"
-                :to="{ name: 'vacancy-apply', params: { vacancyId: vacancy.id } }"
-              >
-                Откликнуться
-              </BaseButton>
-              <BaseButton
-                size="sm"
-                :variant="person?.role === 'CANDIDATE' && vacancy.status === 'OPEN' ? 'secondary' : 'primary'"
-                :to="{ name: 'vacancy-detail', params: { vacancyId: vacancy.id } }"
-              >
-                Подробнее
-              </BaseButton>
-            </div>
-          </BaseCard>
+        <template v-else>
+          <div class="vacancy-list">
+            <BaseCard v-for="vacancy in vacancies" :key="vacancy.id" tag="article" interactive class="vacancy">
+              <div class="vacancy__main">
+                <h2 class="vacancy__title">
+                  <RouterLink :to="{ name: 'vacancy-detail', params: { vacancyId: vacancy.id } }">
+                    {{ vacancy.title }}
+                  </RouterLink>
+                </h2>
+                <div class="vacancy__org">{{ vacancy.companyName }}</div>
+                <div class="vacancy__meta">
+                  <span v-if="vacancy.city"><AppIcon name="pin" :size="16" />{{ vacancy.city }}</span>
+                  <span><AppIcon name="clock" :size="16" />опубликована {{ formatDate(vacancy.createdAt) }}</span>
+                  <StatusBadge
+                    v-if="isStaff || vacancy.status !== 'OPEN'"
+                    :tone="vacancyStatusTone[vacancy.status]"
+                    :label="vacancyStatusLabel[vacancy.status]"
+                  />
+                </div>
+              </div>
+              <div class="vacancy__aside">
+                <span class="vacancy__salary">{{ formatSalary(vacancy.salary) }}</span>
+                <BaseButton
+                  v-if="isCandidate && vacancy.status === 'OPEN'"
+                  variant="secondary"
+                  :to="{ name: 'vacancy-apply', params: { vacancyId: vacancy.id } }"
+                >
+                  Откликнуться
+                </BaseButton>
+                <BaseButton
+                  v-else
+                  variant="tertiary"
+                  icon-right="arrowRight"
+                  :to="{ name: 'vacancy-detail', params: { vacancyId: vacancy.id } }"
+                >
+                  Подробнее
+                </BaseButton>
+              </div>
+            </BaseCard>
+          </div>
 
           <PaginationBar
             :page="page"
             :total-pages="totalPages"
             :total-elements="totalElements"
+            :page-size="PAGE_SIZE"
+            noun="вакансий"
             @update:page="page = $event"
           />
-        </div>
-      </section>
+        </template>
+      </div>
+
+      <aside class="work__side">
+        <BaseCard title="Фильтры" padding="none">
+          <template v-if="hasActiveFilters" #actions>
+            <BaseButton size="sm" variant="tertiary" @click="resetFilters">Сбросить</BaseButton>
+          </template>
+          <div class="filter-group">
+            <BaseInput v-model="city" label="Город" icon="pin" placeholder="Например, Санкт-Петербург" />
+          </div>
+          <div class="filter-group">
+            <BaseInput
+              v-model="minSalary"
+              label="Зарплата от, ₽"
+              type="number"
+              min="0"
+              step="10000"
+              placeholder="100 000"
+            />
+          </div>
+          <div class="filter-group">
+            <BaseSelect
+              v-model="companyId"
+              label="Компания"
+              icon="building"
+              placeholder="Все компании"
+              :options="companyOptions"
+              @update:model-value="page = 0"
+            />
+          </div>
+          <div v-if="isStaff" class="filter-group">
+            <BaseSelect
+              v-model="status"
+              label="Статус вакансии"
+              placeholder="Любой статус"
+              :options="statusOptions"
+              @update:model-value="page = 0"
+            />
+          </div>
+          <div v-if="skills.length" class="filter-group">
+            <span class="t-label">Стек</span>
+            <div class="chips">
+              <SkillTag
+                v-for="skill in skills"
+                :key="skill.id"
+                :label="skill.name"
+                :active="selectedSkillIds.includes(skill.id)"
+                clickable
+                @click="toggleSkill(skill.id)"
+              />
+            </div>
+          </div>
+        </BaseCard>
+      </aside>
     </div>
   </div>
 </template>
 
 <style scoped>
-.search-bar__input {
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.toolbar__search {
   flex: 1;
 }
 
-.filters__label {
-  font-size: var(--font-size-s);
-  font-weight: 500;
-  color: var(--color-text);
+.toolbar__sort {
+  width: 260px;
 }
 
-.skills-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.results__toolbar {
-  display: flex;
+.toolbar--chips {
   justify-content: space-between;
-  align-items: center;
-  gap: var(--space-m);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-m);
+  margin-top: var(--space-m);
+  min-height: 28px;
 }
 
-.results__sort {
-  min-width: 220px;
+.toolbar__count {
+  margin-right: var(--space-xs);
 }
 
-.vacancy-card {
+.vacancy-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-s);
+  gap: var(--space-sm);
 }
 
-.vacancy-card__top {
+.vacancy-skeleton {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-m);
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
-.vacancy-card__title {
-  font-size: var(--font-size-l);
-  font-weight: 700;
-  color: var(--color-primary);
-  line-height: 1.3;
+.vacancy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-l);
 }
 
-.vacancy-card__salary {
-  font-size: 18px;
-  font-weight: 700;
+.vacancy__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.vacancy__title {
+  font: var(--font-weight-semibold) var(--font-size-xl) / var(--line-height-xl) var(--font-display);
+}
+
+.vacancy__title a {
   color: var(--color-text);
 }
 
-.vacancy-card__meta {
+.vacancy__title a:hover {
+  color: var(--color-primary-text);
+}
+
+.vacancy__org {
+  color: var(--color-text-secondary);
+}
+
+.vacancy__meta {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-s);
+  color: var(--color-text-secondary);
+}
+
+.vacancy__meta > span:not([class]) {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
-  font-size: var(--font-size-s);
 }
 
-.vacancy-card__company {
-  font-weight: 500;
-  color: var(--color-text);
+.vacancy__meta :deep(svg) {
+  color: var(--color-icon);
 }
 
-.vacancy-card__actions {
-  margin-top: var(--space-xs);
+.vacancy__aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.vacancy__salary {
+  font: var(--font-weight-semibold) var(--font-size-l) / var(--line-height-l) var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-m) var(--space-ml);
+}
+
+.filter-group + .filter-group {
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 720px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar__sort {
+    width: auto;
+  }
+
+  .vacancy {
+    grid-template-columns: 1fr;
+  }
+
+  .vacancy__aside {
+    align-items: flex-start;
+  }
 }
 </style>

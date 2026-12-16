@@ -5,7 +5,7 @@ import {
   Track,
   type AudioTrack,
   type VideoTrack,
-  DisconnectReason,
+  type DisconnectReason,
 } from 'livekit-client'
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
 

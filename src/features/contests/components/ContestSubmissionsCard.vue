@@ -2,13 +2,11 @@
 import { computed, ref } from 'vue'
 import { useSubmissionSource } from '@/features/contests/submissionsQueries'
 import type { Submission } from '@/features/contests/types'
-import { BaseButton, BaseCard, BaseModal, BaseSelect, StatusBadge, type SelectOption } from '@/shared/ui'
+import { BaseButton, BaseCard, BaseModal, BaseSelect, StatusBadge, type SelectOption, VerdictBadge } from '@/shared/ui'
 import {
   formatDateTime,
   submissionStatusLabel,
   submissionStatusTone,
-  submissionVerdictLabel,
-  submissionVerdictTone,
 } from '@/shared/utils/format'
 
 const selectedAttemptId = defineModel<string>('attemptId', { default: '' })
@@ -63,11 +61,7 @@ const sourceModalOpen = computed({
           <td v-if="showCandidate">{{ sub.sender.name }}</td>
           <td>{{ sub.language.name }} {{ sub.language.version }}</td>
           <td>
-            <StatusBadge
-              v-if="sub.result?.verdict"
-              :tone="submissionVerdictTone[sub.result.verdict]"
-              :label="submissionVerdictLabel[sub.result.verdict]"
-            />
+            <VerdictBadge v-if="sub.result?.verdict" :verdict="sub.result.verdict" />
             <StatusBadge
               v-else
               :tone="submissionStatusTone[sub.status]"

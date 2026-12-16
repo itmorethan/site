@@ -6,8 +6,16 @@ import ScheduleInterviewModal from '@/features/interviews/components/ScheduleInt
 import type { Vacancy } from '@/features/vacancies/types'
 import type { ApplicationStatus } from '@/shared/api/types'
 import { useNotifications } from '@/shared/composables/useNotifications'
-import { BaseButton, BaseCard, BaseSelect, ConfirmModal, StatusBadge, type SelectOption } from '@/shared/ui'
-import { applicationStatusLabel, applicationStatusTone, formatSalary } from '@/shared/utils/format'
+import { BaseButton, BaseCard, BaseCheckbox, BaseSelect, ConfirmModal, StatusBadge, type SelectOption } from '@/shared/ui'
+import { applicationStatusLabel, applicationStatusTone } from '@/shared/utils/format'
+
+const { application, canChangeStatus, canScheduleInterview, canHire } = defineProps<{
+  application: Application
+  vacancy: Vacancy | null
+  canChangeStatus: boolean
+  canScheduleInterview: boolean
+  canHire: boolean
+}>()
 
 const PIPELINE_STEPS: ApplicationStatus[] = ['NEW', 'REVIEW', 'CONTEST', 'INTERVIEW', 'OFFER']
 
@@ -19,14 +27,6 @@ const statusOptions: SelectOption[] = [
   { value: 'OFFER', label: applicationStatusLabel.OFFER },
   { value: 'REJECTED', label: applicationStatusLabel.REJECTED },
 ]
-
-const { application, vacancy, canChangeStatus, canScheduleInterview, canHire } = defineProps<{
-  application: Application
-  vacancy: Vacancy | null
-  canChangeStatus: boolean
-  canScheduleInterview: boolean
-  canHire: boolean
-}>()
 
 const { show, notifyError } = useNotifications()
 const updateStatusMutation = useUpdateApplicationStatus(() => application.id)
@@ -70,29 +70,10 @@ async function confirmHire() {
 </script>
 
 <template>
-  <BaseCard padding="lg">
-    <div class="header-row">
-      <div>
-        <h1>{{ vacancy?.title ?? `Отклик #${application.id.slice(0, 8)}` }}</h1>
-        <div v-if="vacancy" class="muted">
-          {{ vacancy.company.name }} · {{ formatSalary(vacancy.salary) }}
-          <template v-if="vacancy.city"> · {{ vacancy.city }}</template>
-        </div>
-      </div>
-      <div class="row">
-        <StatusBadge
-          :tone="applicationStatusTone[application.status]"
-          :label="applicationStatusLabel[application.status]"
-        />
-        <BaseButton
-          size="sm"
-          variant="secondary"
-          :to="{ name: 'vacancy-detail', params: { vacancyId: application.vacancyId } }"
-        >
-          Открыть вакансию
-        </BaseButton>
-      </div>
-    </div>
+  <BaseCard title="Ход отбора">
+    <template #actions>
+      <StatusBadge :tone="applicationStatusTone[application.status]" :label="applicationStatusLabel[application.status]" />
+    </template>
 
     <ol v-if="application.status !== 'REJECTED'" class="pipeline">
       <li
@@ -125,6 +106,7 @@ async function confirmHire() {
         v-if="canScheduleInterview"
         size="sm"
         variant="secondary"
+        icon="calendar"
         @click="scheduleModalOpen = true"
       >
         Назначить интервью
@@ -147,10 +129,7 @@ async function confirmHire() {
       :loading="hiring"
       @confirm="confirmHire"
     >
-      <label class="checkbox-row">
-        <input v-model="closeVacancyOnHire" type="checkbox" />
-        <span>Также закрыть вакансию после найма</span>
-      </label>
+      <BaseCheckbox v-model="closeVacancyOnHire" label="Также закрыть вакансию после найма" />
     </ConfirmModal>
 
     <ScheduleInterviewModal
@@ -162,24 +141,12 @@ async function confirmHire() {
 </template>
 
 <style scoped>
-.header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-m);
-  flex-wrap: wrap;
-}
-
-.header-row h1 {
-  margin: 0 0 var(--space-xs);
-}
-
 .pipeline {
   list-style: none;
   padding: 0;
-  margin: var(--space-l) 0 0;
+  margin: 0;
   display: flex;
-  gap: var(--space-m);
+  gap: var(--space-s);
   flex-wrap: wrap;
 }
 
@@ -191,34 +158,45 @@ async function confirmHire() {
   color: var(--color-text-muted);
 }
 
+.pipeline__step:not(:last-child)::after {
+  content: '';
+  width: 24px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
 .pipeline__dot {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--color-border-strong);
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface);
 }
 
 .pipeline__step--done {
-  color: var(--color-success);
+  color: var(--color-text);
 }
 
 .pipeline__step--done .pipeline__dot {
-  background: var(--color-success);
+  border-color: var(--color-success-strong);
+  background: var(--color-success-strong);
 }
 
 .pipeline__step--current {
-  color: var(--color-primary);
-  font-weight: 600;
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
 }
 
 .pipeline__step--current .pipeline__dot {
-  background: var(--color-primary);
-  box-shadow: 0 0 0 4px var(--color-primary-soft);
+  border-color: var(--color-process-strong);
+  background: var(--color-process-strong);
+  box-shadow: inset 0 0 0 2px var(--color-surface);
 }
 
 .workflow-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: var(--space-s);
   flex-wrap: wrap;
   margin-top: var(--space-m);
@@ -227,14 +205,6 @@ async function confirmHire() {
 }
 
 .workflow-bar__select {
-  min-width: 190px;
-}
-
-.checkbox-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-s);
-  font-size: var(--font-size-s);
-  cursor: pointer;
+  min-width: 200px;
 }
 </style>

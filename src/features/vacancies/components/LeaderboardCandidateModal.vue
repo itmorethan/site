@@ -4,7 +4,7 @@ import { ApiError } from '@/shared/api/http'
 import { downloadResume } from '@/features/applications/api/resumes'
 import type { LeaderboardEntry } from '@/features/vacancies/types'
 import type { Skill } from '@/shared/api/types'
-import { BaseButton, BaseModal, EmptyState, SkillTag, StatusBadge } from '@/shared/ui'
+import { BaseButton, BaseModal, EmptyState, SkillTag, StatusBadge, VerdictBadge } from '@/shared/ui'
 import { useApplication } from '@/features/applications/queries'
 import { useContestTasks } from '@/features/contests/queries'
 import { useSubmissions, useSubmissionSource } from '@/features/contests/submissionsQueries'
@@ -14,8 +14,6 @@ import {
   formatDateTime,
   submissionStatusLabel,
   submissionStatusTone,
-  submissionVerdictLabel,
-  submissionVerdictTone,
   workFormatLabel,
 } from '@/shared/utils/format'
 
@@ -319,11 +317,7 @@ function toggleCode(submissionId: string) {
                       <td>{{ sub.language.name }} {{ sub.language.version }}</td>
                       <td>#{{ sub.attempt }}</td>
                       <td>
-                        <StatusBadge
-                          v-if="sub.result?.verdict"
-                          :tone="submissionVerdictTone[sub.result.verdict]"
-                          :label="submissionVerdictLabel[sub.result.verdict]"
-                        />
+                        <VerdictBadge v-if="sub.result?.verdict" :verdict="sub.result.verdict" />
                         <StatusBadge
                           v-else
                           :tone="submissionStatusTone[sub.status]"
