@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/shared/api/http'
-import { BaseButton, BaseCard, BaseSelect, EmptyState, SkillTag, type SelectOption } from '@/shared/ui'
+import { BackLink, BaseButton, BaseCard, BaseSelect, EmptyState, SkillTag, type SelectOption } from '@/shared/ui'
 import { useCreateApplication } from '@/features/applications/queries'
 import { formatFormTitle, useCandidateDocuments } from '@/features/applications/useCandidateDocuments'
 import { useSkills } from '@/features/catalogs/queries'
@@ -85,7 +85,7 @@ async function submit() {
 <template>
   <div class="page">
     <div class="back-link">
-      <RouterLink :to="{ name: 'vacancy-detail', params: { vacancyId } }">← Вернуться к вакансии</RouterLink>
+      <BackLink :to="{ name: 'vacancy-detail', params: { vacancyId } }">Вернуться к вакансии</BackLink>
     </div>
 
     <EmptyState v-if="loadingVacancy" title="Загрузка вакансии…" />
@@ -252,11 +252,9 @@ async function submit() {
 }
 
 .form-preview__title {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
 }
 
 .form-preview__meta {

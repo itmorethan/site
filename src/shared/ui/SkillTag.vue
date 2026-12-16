@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppIcon from './AppIcon.vue'
+
+/** Tag for technologies and filters. Active = selected (blue). Removable shows a ×. */
 const {
   label,
   active = false,
@@ -23,13 +26,22 @@ const emit = defineEmits<{
     type="button"
     class="ui-tag ui-tag--clickable"
     :class="{ 'ui-tag--active': active }"
+    :aria-pressed="active"
     @click="emit('click')"
   >
-    <span>{{ label }}</span>
+    {{ label }}
   </button>
   <span v-else class="ui-tag" :class="{ 'ui-tag--active': active }">
-    <span>{{ label }}</span>
-    <button v-if="removable" type="button" class="ui-tag__remove" aria-label="Удалить" @click="emit('remove')">×</button>
+    {{ label }}
+    <button
+      v-if="removable"
+      type="button"
+      class="ui-tag__remove"
+      :aria-label="`Убрать «${label}»`"
+      @click="emit('remove')"
+    >
+      <AppIcon name="x" :size="16" />
+    </button>
   </span>
 </template>
 
@@ -37,44 +49,48 @@ const emit = defineEmits<{
 .ui-tag {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--radius-s);
-  font: inherit;
-  font-size: var(--font-size-s);
-  line-height: 1.3;
-  border: 1px solid transparent;
-  background: var(--color-surface-subtle);
-  color: var(--color-text);
+  gap: var(--space-xs);
+  height: 24px;
+  padding: 0 var(--space-s);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font: var(--font-weight-semibold) var(--font-size-xs) / var(--line-height-xs) var(--font-sans);
+  white-space: nowrap;
 }
 
 .ui-tag--clickable {
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
 }
 
 .ui-tag--clickable:hover {
-  border-color: var(--color-border-strong);
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .ui-tag--active {
-  background: var(--color-primary-soft);
   border-color: var(--color-primary);
-  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
 }
 
 .ui-tag__remove {
-  border: none;
+  display: grid;
+  place-items: center;
+  margin-right: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
   background: none;
   color: inherit;
-  font-size: 16px;
-  line-height: 1;
-  padding: 0;
   cursor: pointer;
-  opacity: 0.7;
 }
 
 .ui-tag__remove:hover {
-  opacity: 1;
+  background: var(--color-primary-muted);
 }
 </style>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ApiError } from '@/shared/api/http'
-import type { ApplicationReview, ScoreMetrics } from '@/features/applications/types'
+import type { ApplicationContestResult, ApplicationReview, ScoreMetrics } from '@/features/applications/types'
+import { SCORE_METRICS, averageScore } from '@/features/applications/metrics'
+import ScoreSummary from './ScoreSummary.vue'
 import ScoreMetricsForm from './ScoreMetricsForm.vue'
 import { BaseButton, BaseCard, ConfirmModal } from '@/shared/ui'
 import {
@@ -14,20 +16,16 @@ import {
 import { useSession } from '@/features/auth/useSession'
 import { can } from '@/app/permissions'
 
-const METRIC_LABELS: { key: keyof ScoreMetrics; label: string }[] = [
-  { key: 'motivation', label: 'Мотивация' },
-  { key: 'softSkills', label: 'Soft skills' },
-  { key: 'petProjects', label: 'Pet-проекты' },
-  { key: 'jobExp', label: 'Опыт работы' },
-  { key: 'hardSkills', label: 'Hard skills' },
-  { key: 'workFormat', label: 'Формат работы' },
-]
-
-const { applicationId } = defineProps<{ applicationId: string }>()
+const { applicationId, contestResults = [] } = defineProps<{
+  applicationId: string
+  contestResults?: ApplicationContestResult[]
+}>()
 
 const emit = defineEmits<{
   notify: [kind: 'success' | 'danger', message: string]
 }>()
+
+const METRIC_LABELS = SCORE_METRICS
 
 const { person } = useSession()
 const isHr = computed(() => can.isHr(person.value))
@@ -40,6 +38,7 @@ const updateMutation = useUpdateApplicationReview(() => applicationId)
 const deleteMutation = useDeleteApplicationReview(() => applicationId)
 
 const score = computed(() => scoreQuery.data.value ?? null)
+const average = computed(() => averageScore(score.value))
 const reviews = computed(() => reviewsQuery.data.value ?? [])
 const saving = computed(() => createMutation.isPending.value || updateMutation.isPending.value)
 const deleting = computed(() => deleteMutation.isPending.value)
@@ -94,68 +93,70 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <BaseCard class="stack">
-    <div class="section-header">
-      <h2>HR-скоринг и оценки</h2>
-      <BaseButton v-if="isHr && !showForm" size="sm" variant="primary" @click="openCreate">Добавить оценку</BaseButton>
-    </div>
+  <BaseCard title="HR-оценка" :meta="reviews.length ? `оценок: ${reviews.length}` : undefined" padding="none">
+    <template v-if="isHr && !showForm" #actions>
+      <BaseButton size="sm" variant="secondary" icon="plus" @click="openCreate">Оценить</BaseButton>
+    </template>
 
-    <div v-if="score" class="score-bars">
-      <div v-for="metric in METRIC_LABELS" :key="metric.key" class="score-bar">
-        <div class="score-bar__top">
-          <span>{{ metric.label }}</span>
-          <strong>{{ score[metric.key] }} / 100</strong>
-        </div>
-        <div class="score-bar__track">
-          <div class="score-bar__fill" :style="{ width: `${score[metric.key]}%` }" />
-        </div>
-      </div>
-    </div>
-    <p v-else class="muted">Итоговый скоринг появится после первой HR-оценки.</p>
-
-    <div v-if="showForm" class="review-form-box">
-      <h3>{{ editingReview ? 'Редактирование оценки' : 'Новая HR-оценка' }}</h3>
+    <template v-if="showForm">
+      <div class="scoring__form-title">{{ editingReview ? 'Изменение оценки' : 'Новая оценка' }}</div>
       <ScoreMetricsForm
         :initial="editingReview"
         :loading="saving"
-        :submit-label="editingReview ? 'Обновить оценку' : 'Сохранить оценку'"
+        :contest-results="contestResults"
+        :submit-label="editingReview ? 'Сохранить изменения' : 'Сохранить оценку'"
         @submit="onSubmit"
       >
         <template #actions>
-          <BaseButton variant="secondary" :disabled="saving" @click="showForm = false">Отмена</BaseButton>
+          <BaseButton size="sm" variant="tertiary" :disabled="saving" @click="showForm = false">Отмена</BaseButton>
         </template>
       </ScoreMetricsForm>
-    </div>
+    </template>
 
-    <div v-if="reviews.length" class="stack-sm">
-      <h3>Оценки рекрутеров ({{ reviews.length }})</h3>
-      <div v-for="review in reviews" :key="review.id" class="review-item">
-        <div class="review-item__top">
+    <template v-else>
+      <div class="scoring__section">
+        <ScoreSummary :hr-average="average" :contest-results="contestResults" title="Итоговая оценка HR" />
+      </div>
+
+      <div v-if="score" class="scoring__section scoring__bars">
+        <div v-for="metric in METRIC_LABELS" :key="metric.key" class="scoring__bar">
+          <span>{{ metric.label }}</span>
+          <b>{{ score[metric.key] }}</b>
+          <span class="scoring__track"><i :style="{ width: `${score[metric.key]}%` }" /></span>
+        </div>
+      </div>
+      <p v-else class="scoring__section muted">Итоговая оценка появится после первой HR-оценки.</p>
+
+      <div v-for="review in reviews" :key="review.id" class="scoring__section scoring__review">
+        <div class="scoring__review-top">
           <strong>{{ review.hr.name }}</strong>
           <div class="row">
             <BaseButton
               v-if="isHr && review.hr.id === person?.id"
               size="sm"
-              variant="secondary"
+              variant="tertiary"
+              icon="edit"
               @click="openEdit(review)"
             >
               Изменить
             </BaseButton>
-            <BaseButton v-if="canDelete" size="sm" variant="danger" @click="reviewToDelete = review">Удалить</BaseButton>
+            <BaseButton v-if="canDelete" size="sm" variant="danger" icon="trash" @click="reviewToDelete = review">
+              Удалить
+            </BaseButton>
           </div>
         </div>
-        <div class="review-metrics">
-          <span v-for="metric in METRIC_LABELS" :key="metric.key" class="muted">
-            {{ metric.label }}: <strong>{{ review[metric.key] }}</strong>
+        <div class="scoring__review-metrics">
+          <span v-for="metric in METRIC_LABELS" :key="metric.key">
+            {{ metric.label }} <b>{{ review[metric.key] }}</b>
           </span>
         </div>
       </div>
-    </div>
+    </template>
 
     <ConfirmModal
       v-model:open="deleteModalOpen"
       title="Удалить оценку?"
-      message="Эта HR-оценка будет удалена из заявки."
+      message="Оценка рекрутера будет удалена из отклика, итоговая оценка пересчитается."
       confirm-label="Удалить"
       danger
       :loading="deleting"
@@ -165,83 +166,77 @@ async function confirmDelete() {
 </template>
 
 <style scoped>
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-m);
+.scoring__section {
+  padding: var(--space-m) var(--space-ml);
 }
 
-.section-header h2 {
-  margin: 0;
+.scoring__section + .scoring__section {
+  border-top: 1px solid var(--color-border);
 }
 
-.score-bars {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-m);
+.scoring__form-title {
+  padding: var(--space-m) var(--space-ml) 0;
+  font: var(--font-weight-semibold) var(--font-size-m) / var(--line-height-s) var(--font-display);
 }
 
-.score-bar {
+.scoring__bars {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-sm);
+}
+
+.scoring__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-xs) var(--space-s);
   font-size: var(--font-size-s);
+  line-height: var(--line-height-xs);
 }
 
-.score-bar__top {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-s);
+.scoring__bar b {
+  font-variant-numeric: tabular-nums;
 }
 
-.score-bar__track {
-  height: 8px;
+.scoring__track {
+  grid-column: 1 / -1;
+  height: 6px;
   border-radius: var(--radius-pill);
-  background: var(--color-surface-subtle);
+  background: var(--color-ring-track);
   overflow: hidden;
 }
 
-.score-bar__fill {
+.scoring__track i {
+  display: block;
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--color-primary);
 }
 
-.review-form-box {
-  padding: var(--space-m);
-  border-radius: var(--radius-m);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
-}
-
-.review-item {
-  padding: var(--space-m);
-  border-radius: var(--radius-m);
-  background: var(--color-background);
-  border: 1px solid var(--color-border);
+.scoring__review {
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
 }
 
-.review-item__top {
+.scoring__review-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--space-m);
+  gap: var(--space-s);
   flex-wrap: wrap;
 }
 
-.review-metrics {
+.scoring__review-metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-s) var(--space-m);
+  gap: var(--space-xs) var(--space-m);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-secondary);
 }
 
-@media (max-width: 640px) {
-  .score-bars {
-    grid-template-columns: 1fr;
-  }
+.scoring__review-metrics b {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
 </style>

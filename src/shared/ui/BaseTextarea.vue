@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useId } from 'vue'
+import AppIcon from './AppIcon.vue'
+
 const model = defineModel<string>({ default: '' })
 
 const {
@@ -10,6 +13,7 @@ const {
   disabled = false,
   required = false,
   mono = false,
+  maxlength = undefined,
 } = defineProps<{
   label?: string
   placeholder?: string
@@ -19,86 +23,47 @@ const {
   disabled?: boolean
   required?: boolean
   mono?: boolean
+  /** Shows a «12 / 500» counter under the field. */
+  maxlength?: number
 }>()
+
+const id = useId()
 </script>
 
 <template>
-  <label class="ui-field">
-    <span v-if="label" class="ui-field__label">
-      {{ label }}
-      <span v-if="required" class="ui-field__req" aria-hidden="true">*</span>
-    </span>
+  <div class="ui-field">
+    <label v-if="label" class="ui-field__label" :for="id">
+      {{ label }}<span v-if="required" class="ui-field__req" aria-hidden="true">*</span>
+    </label>
     <textarea
+      :id="id"
       v-model="model"
-      class="ui-textarea"
-      :class="{ 'ui-textarea--invalid': Boolean(error), mono }"
+      class="ui-control"
+      :class="{ 'ui-control--invalid': Boolean(error), mono }"
       :placeholder="placeholder"
       :rows="rows"
       :disabled="disabled"
       :required="required"
+      :maxlength="maxlength"
+      :aria-invalid="Boolean(error) || undefined"
     />
-    <span v-if="error" class="ui-field__error">{{ error }}</span>
-    <span v-else-if="hint" class="ui-field__hint">{{ hint }}</span>
-  </label>
+    <div v-if="error || hint || maxlength" class="ui-textarea__below">
+      <span v-if="error" class="ui-field__error"><AppIcon name="alertCircle" :size="16" />{{ error }}</span>
+      <span v-else-if="hint" class="ui-field__hint">{{ hint }}</span>
+      <span v-if="maxlength" class="ui-field__hint ui-textarea__count">{{ model.length }} / {{ maxlength }}</span>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.ui-field {
+.ui-textarea__below {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+  gap: var(--space-s);
+  justify-content: space-between;
 }
 
-.ui-field__label {
-  font-size: var(--font-size-s);
-  font-weight: 500;
-  color: var(--color-text);
-}
-
-.ui-field__req {
-  color: var(--color-danger);
-}
-
-.ui-textarea {
-  width: 100%;
-  font: inherit;
-  padding: 10px 14px;
-  border-radius: var(--radius-m);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-text);
-  resize: vertical;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.ui-textarea::placeholder {
-  color: var(--color-text-muted);
-}
-
-.ui-textarea:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
-}
-
-.ui-textarea:disabled {
-  background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-}
-
-.ui-textarea--invalid {
-  border-color: var(--color-danger);
-}
-
-.ui-field__error {
-  font-size: var(--font-size-s);
-  color: var(--color-danger);
-}
-
-.ui-field__hint {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+.ui-textarea__count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 </style>

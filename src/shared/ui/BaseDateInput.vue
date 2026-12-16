@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from './AppIcon.vue'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 
 const model = defineModel<string>({ default: '' })
@@ -393,7 +394,7 @@ function onPickerChange(event: Event) {
         aria-label="Выбрать в календаре"
         @click="openPicker"
       >
-        📅
+        <AppIcon name="calendar" :size="16" />
       </button>
 
       <input
@@ -407,27 +408,13 @@ function onPickerChange(event: Event) {
       />
     </div>
 
-    <span v-if="displayError" class="ui-field__error">{{ displayError }}</span>
+    <span v-if="displayError" class="ui-field__error"><AppIcon name="alertCircle" :size="16" />{{ displayError }}</span>
   </div>
 </template>
 
 <style scoped>
-.ui-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
 .ui-field__label {
-  font-size: var(--font-size-s);
-  font-weight: 500;
-  color: var(--color-text);
   cursor: pointer;
-}
-
-.ui-field__req {
-  color: var(--color-danger);
 }
 
 .ui-date-box {
@@ -436,13 +423,19 @@ function onPickerChange(event: Event) {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
-  min-height: 40px;
-  padding: 0 6px 0 10px;
-  border-radius: var(--radius-m);
+  height: 36px;
+  padding: 0 var(--space-xs) 0 var(--space-sm);
   border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.ui-date-box:hover:not([data-disabled='true']) {
+  border-color: var(--color-text-muted);
 }
 
 .ui-date-box:focus-within {
@@ -451,12 +444,14 @@ function onPickerChange(event: Event) {
 }
 
 .ui-date-box[data-invalid='true'] {
-  border-color: var(--color-danger);
+  border-color: var(--color-danger-strong);
+  background: var(--color-danger-soft);
 }
 
 .ui-date-box[data-disabled='true'] {
   background: var(--color-surface-subtle);
-  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  color: var(--color-text-disabled);
 }
 
 .ui-date-segments {
@@ -470,7 +465,7 @@ function onPickerChange(event: Event) {
   font-variant-numeric: tabular-nums;
   text-align: center;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: inherit;
   padding: 2px 1px;
@@ -479,7 +474,7 @@ function onPickerChange(event: Event) {
 
 .seg:focus {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .seg::placeholder {
@@ -501,7 +496,7 @@ function onPickerChange(event: Event) {
 }
 
 .sep--space {
-  width: 8px;
+  width: var(--space-s);
 }
 
 .ui-date-btn {
@@ -511,19 +506,19 @@ function onPickerChange(event: Event) {
   height: 28px;
   flex-shrink: 0;
   border: none;
-  border-radius: var(--radius-s);
+  border-radius: var(--radius-m);
   background: transparent;
+  color: var(--color-icon);
   cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
 }
 
 .ui-date-btn:hover:not(:disabled) {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
 .ui-date-btn:disabled {
-  opacity: 0.5;
+  color: var(--color-text-disabled);
   cursor: not-allowed;
 }
 
@@ -534,10 +529,5 @@ function onPickerChange(event: Event) {
   height: 1px;
   opacity: 0;
   pointer-events: none;
-}
-
-.ui-field__error {
-  font-size: var(--font-size-s);
-  color: var(--color-danger);
 }
 </style>

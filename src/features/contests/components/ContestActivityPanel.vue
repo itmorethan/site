@@ -14,14 +14,19 @@ import {
   StatusBadge,
   type BadgeTone,
   type SelectOption,
+  VerdictBadge,
 } from '@/shared/ui'
 import {
   formatDateTime,
   submissionStatusLabel,
   submissionStatusTone,
-  submissionVerdictLabel,
-  submissionVerdictTone,
 } from '@/shared/utils/format'
+
+const { contestId, contestTasks, isAdmin } = defineProps<{
+  contestId: string
+  contestTasks: Task[]
+  isAdmin: boolean
+}>()
 
 const statusFilterOptions: SelectOption[] = [
   { value: 'QUEUED', label: submissionStatusLabel.QUEUED },
@@ -29,12 +34,6 @@ const statusFilterOptions: SelectOption[] = [
   { value: 'FINISHED', label: submissionStatusLabel.FINISHED },
   { value: 'FAILED', label: submissionStatusLabel.FAILED },
 ]
-
-const { contestId, contestTasks, isAdmin } = defineProps<{
-  contestId: string
-  contestTasks: Task[]
-  isAdmin: boolean
-}>()
 
 const { show, notifyError } = useNotifications()
 const attemptsQuery = useContestAttempts(() => contestId)
@@ -205,11 +204,7 @@ async function finishAttempt(attemptId: string) {
           <td>{{ sub.language.name }} {{ sub.language.version }}</td>
           <td>#{{ sub.attempt }}</td>
           <td>
-            <StatusBadge
-              v-if="sub.result?.verdict"
-              :tone="submissionVerdictTone[sub.result.verdict]"
-              :label="submissionVerdictLabel[sub.result.verdict]"
-            />
+            <VerdictBadge v-if="sub.result?.verdict" :verdict="sub.result.verdict" />
             <StatusBadge
               v-else
               :tone="submissionStatusTone[sub.status]"

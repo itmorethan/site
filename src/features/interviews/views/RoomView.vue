@@ -160,7 +160,7 @@ async function join(): Promise<void> {
       if (!editorState.closedReason) show('warning', 'Соединение с видеосервером потеряно.')
     })
   } catch (e) {
-    show('danger', `Видео недоступно: ${e instanceof Error ? e.message : e}`)
+    show('danger', `Видео недоступно: ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 

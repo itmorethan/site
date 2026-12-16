@@ -155,7 +155,7 @@ async function submit() {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
+  border-radius: var(--radius-brand);
   background: var(--color-brand);
   color: var(--color-on-brand);
   font-weight: 800;

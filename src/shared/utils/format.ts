@@ -57,9 +57,9 @@ export const applicationStatusLabel: Record<ApplicationStatus, string> = {
 }
 
 export const applicationStatusTone: Record<ApplicationStatus, BadgeTone> = {
-  NEW: 'info',
-  REVIEW: 'warning',
-  CONTEST: 'accent',
+  NEW: 'neutral',
+  REVIEW: 'info',
+  CONTEST: 'info',
   INTERVIEW: 'info',
   OFFER: 'success',
   REJECTED: 'danger',

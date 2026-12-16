@@ -27,11 +27,11 @@ const emit = defineEmits<{
 
 <template>
   <BaseModal v-model:open="open" :title="title" size="sm">
-    <p v-if="message" class="secondary">{{ message }}</p>
+    <p v-if="message">{{ message }}</p>
     <slot />
     <template #footer>
       <BaseButton variant="secondary" :disabled="loading" @click="open = false">{{ cancelLabel }}</BaseButton>
-      <BaseButton :variant="danger ? 'danger' : 'primary'" :loading="loading" @click="emit('confirm')">
+      <BaseButton :variant="danger ? 'danger-solid' : 'primary'" :loading="loading" @click="emit('confirm')">
         {{ confirmLabel }}
       </BaseButton>
     </template>

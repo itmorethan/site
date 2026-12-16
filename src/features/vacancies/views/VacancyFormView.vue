@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { BaseButton, BaseCard, BaseInput, BaseTextarea, EmptyState, SkillTag } from '@/shared/ui'
+import { BackLink, BaseButton, BaseCard, BaseInput, BaseTextarea, EmptyState, SkillTag } from '@/shared/ui'
 import { useSkills } from '@/features/catalogs/queries'
 import { useFormErrors } from '@/shared/composables/useFormErrors'
 import { useCreateVacancy, useUpdateVacancy, useVacancy } from '@/features/vacancies/queries'
@@ -117,9 +117,7 @@ async function submit() {
 <template>
   <div class="page">
     <div class="back-link">
-      <RouterLink :to="backTo">
-        ← {{ isEdit ? 'К вакансии' : 'К каталогу вакансий' }}
-      </RouterLink>
+      <BackLink :to="backTo">{{ isEdit ? 'К вакансии' : 'К каталогу вакансий' }}</BackLink>
     </div>
 
     <EmptyState v-if="loading" title="Загрузка вакансии…" />
