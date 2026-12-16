@@ -80,6 +80,12 @@ function isOpen(interview: Interview): boolean {
   return interview.status === 'SCHEDULED' && interview.endedAt === null
 }
 
+function canShowFeedback(interview: Interview): boolean {
+  if (!canViewFeedback.value) return false
+  if (can.isCandidate(person.value)) return interview.status === 'COMPLETED'
+  return interview.status !== 'SCHEDULED' || interview.endedAt !== null || Boolean(interview.feedback)
+}
+
 function openRoom(interviewId: string) {
   void router.push({ name: 'room', params: { interviewId } })
 }
@@ -173,7 +179,7 @@ function showCode(interviewId: string) {
                   В комнату
                 </BaseButton>
                 <BaseButton
-                  v-if="canViewFeedback && (interview.status !== 'SCHEDULED' || interview.endedAt || interview.feedback)"
+                  v-if="canShowFeedback(interview)"
                   size="sm"
                   variant="secondary"
                   @click="selectedFeedbackId = interview.id"
