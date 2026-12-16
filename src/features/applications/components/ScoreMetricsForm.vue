@@ -1,30 +1,28 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
-import type { ScoreMetrics } from '@/features/applications/types'
-import { BaseButton } from '@/shared/ui'
+import { computed, reactive, watch } from 'vue'
+import type { ApplicationContestResult, ScoreMetrics } from '@/features/applications/types'
+import { SCORE_MAX, SCORE_METRICS, SCORE_STEP, averageScore } from '@/features/applications/metrics'
+import ScoreSummary from './ScoreSummary.vue'
+import { BaseButton, BaseStepper } from '@/shared/ui'
 
-const METRIC_FIELDS: { key: keyof ScoreMetrics; label: string }[] = [
-  { key: 'motivation', label: 'Мотивация' },
-  { key: 'softSkills', label: 'Soft skills' },
-  { key: 'petProjects', label: 'Pet-проекты' },
-  { key: 'jobExp', label: 'Опыт работы' },
-  { key: 'hardSkills', label: 'Hard skills' },
-  { key: 'workFormat', label: 'Совпадение по формату' },
-]
-
+/**
+ * HR scoring form: six metrics as steppers, the live score summary, actions pinned at the bottom.
+ * Designed to fill a side-panel block; the #actions slot adds secondary/destructive actions to the footer row.
+ */
 const {
   initial = null,
   loading = false,
   submitLabel = 'Сохранить оценку',
+  contestResults = [],
 } = defineProps<{
   initial?: ScoreMetrics | null
   loading?: boolean
   submitLabel?: string
+  contestResults?: ApplicationContestResult[]
 }>()
 
 const emit = defineEmits<{
   submit: [metrics: ScoreMetrics]
-  cancel: []
 }>()
 
 const form = reactive<ScoreMetrics>({
@@ -40,15 +38,12 @@ watch(
   () => initial,
   (val) => {
     if (!val) return
-    form.motivation = val.motivation
-    form.softSkills = val.softSkills
-    form.petProjects = val.petProjects
-    form.jobExp = val.jobExp
-    form.hardSkills = val.hardSkills
-    form.workFormat = val.workFormat
+    for (const metric of SCORE_METRICS) form[metric.key] = val[metric.key]
   },
   { immediate: true },
 )
+
+const average = computed(() => averageScore(form))
 
 function onSubmit() {
   emit('submit', { ...form })
@@ -56,57 +51,43 @@ function onSubmit() {
 </script>
 
 <template>
-  <form class="stack" @submit.prevent="onSubmit">
-    <div class="metrics-grid">
-      <label v-for="field in METRIC_FIELDS" :key="field.key" class="metric-field">
-        <span class="metric-field__top">
-          <span>{{ field.label }}</span>
-          <strong class="metric-field__value">{{ form[field.key] }} / 100</strong>
-        </span>
-        <input v-model.number="form[field.key]" type="range" min="0" max="100" step="1" class="metric-range" />
-      </label>
+  <form class="score-form" @submit.prevent="onSubmit">
+    <div class="score-form__metrics">
+      <BaseStepper
+        v-for="metric in SCORE_METRICS"
+        :key="metric.key"
+        v-model="form[metric.key]"
+        :label="metric.label"
+        :min="0"
+        :max="SCORE_MAX"
+        :step="SCORE_STEP"
+        inline
+      />
     </div>
 
-    <div class="row">
-      <BaseButton variant="primary" type="submit" :loading="loading">{{ submitLabel }}</BaseButton>
-      <slot name="actions" />
+    <div class="score-form__summary">
+      <ScoreSummary :hr-average="average" :contest-results="contestResults" />
+    </div>
+
+    <div class="panel-actions">
+      <BaseButton variant="primary" type="submit" block :loading="loading">{{ submitLabel }}</BaseButton>
+      <div v-if="$slots.actions" class="panel-actions__row">
+        <slot name="actions" />
+      </div>
     </div>
   </form>
 </template>
 
 <style scoped>
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-m);
-}
-
-.metric-field {
+.score-form__metrics {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: var(--font-size-s);
-}
-
-.metric-field__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: var(--space-s);
+  padding: var(--space-m) var(--space-ml);
 }
 
-.metric-field__value {
-  color: var(--color-primary);
-}
-
-.metric-range {
-  width: 100%;
-  accent-color: var(--color-primary);
-}
-
-@media (max-width: 640px) {
-  .metrics-grid {
-    grid-template-columns: 1fr;
-  }
+.score-form__summary {
+  padding: var(--space-m) var(--space-ml);
+  border-top: 1px solid var(--color-border);
 }
 </style>

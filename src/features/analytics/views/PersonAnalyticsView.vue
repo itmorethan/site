@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { ApiError } from '@/shared/api/http'
 import type { Granularity } from '@/shared/api/types'
-import { BaseCard, BaseDateInput, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/shared/ui'
+import { BackLink, BaseCard, BaseDateInput, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/shared/ui'
 import { usePersonStatistics } from '@/features/analytics/queries'
 import { useSession } from '@/features/auth/useSession'
 import { roleDisplayLabel } from '@/app/navigation'
@@ -57,14 +57,14 @@ const maxActivity = computed(() => {
 <template>
   <div class="page">
     <div v-if="personId" class="back-link">
-      <RouterLink :to="{ name: 'persons' }">← К списку сотрудников</RouterLink>
+      <BackLink :to="{ name: 'persons' }">К списку сотрудников</BackLink>
     </div>
 
     <div class="page-header">
       <div>
         <h1>{{ personId ? `Аналитика: ${stats?.person.name ?? 'Сотрудник'}` : 'Моя аналитика продуктивности' }}</h1>
         <div v-if="stats" class="row subtitle">
-          <StatusBadge tone="info" :label="roleDisplayLabel[stats.person.role]" />
+          <StatusBadge outline :label="roleDisplayLabel[stats.person.role]" />
           <span class="muted">GitHub-метрики: коммиты, pull requests и код-ревью</span>
         </div>
       </div>

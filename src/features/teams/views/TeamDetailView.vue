@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Role } from '@/shared/api/types'
-import { BaseButton, BaseCard, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/shared/ui'
+import { BackLink, BaseButton, BaseCard, BaseSelect, EmptyState, StatusBadge, type SelectOption } from '@/shared/ui'
 import { useNotifications } from '@/shared/composables/useNotifications'
 import { usePersons } from '@/features/persons/queries'
 import { useSession } from '@/features/auth/useSession'
@@ -80,7 +80,7 @@ async function removeMember(personId: string) {
 <template>
   <div class="page">
     <div class="back-link">
-      <RouterLink :to="{ name: 'teams' }">← Все команды</RouterLink>
+      <BackLink :to="{ name: 'teams' }">Все команды</BackLink>
     </div>
 
     <EmptyState v-if="errorMessage" tone="danger" title="Не удалось открыть команду" :description="errorMessage" />
@@ -130,7 +130,7 @@ async function removeMember(personId: string) {
             <tr v-for="member in members" :key="member.id">
               <td><strong>{{ member.name }}</strong></td>
               <td class="muted">{{ member.email }}</td>
-              <td><StatusBadge tone="info" :label="roleDisplayLabel[member.role]" /></td>
+              <td><StatusBadge outline :label="roleDisplayLabel[member.role]" /></td>
               <td class="muted">{{ member.githubUsername || '—' }}</td>
               <td>
                 <div class="row actions">

@@ -5,7 +5,7 @@ import { useUpdateResume } from '@/features/applications/queries'
 import { validateResumeFile } from '@/features/applications/resumeValidation'
 import type { Resume } from '@/features/applications/types'
 import { useNotifications } from '@/shared/composables/useNotifications'
-import { BaseButton, BaseCard } from '@/shared/ui'
+import { AppIcon, BaseButton, BaseCard } from '@/shared/ui'
 import { downloadBlob } from '@/shared/utils/download'
 
 const { applicationId, resume, canDownload, canEdit } = defineProps<{
@@ -55,54 +55,88 @@ async function onDownloadResume() {
 </script>
 
 <template>
-  <BaseCard>
-    <div class="section-header">
-      <h2>Резюме</h2>
-      <div v-if="canDownload || canEdit" class="row">
-        <BaseButton v-if="canDownload" size="sm" variant="secondary" :loading="downloading" @click="onDownloadResume">
+  <BaseCard title="Резюме">
+    <div class="file">
+      <span class="file__icon"><AppIcon name="file" /></span>
+      <span class="file__name">{{ resume.filename }}</span>
+      <div v-if="canDownload || canEdit" class="file__actions">
+        <BaseButton
+          v-if="canDownload"
+          size="sm"
+          variant="secondary"
+          icon="download"
+          :loading="downloading"
+          @click="onDownloadResume"
+        >
           Скачать
         </BaseButton>
-        <label v-if="canEdit" class="replace-btn">
-          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.docx" hidden @change="onReplaceResume" />
-          <span class="btn-like">{{ updating ? 'Загрузка…' : 'Заменить файл' }}</span>
+        <label v-if="canEdit" class="file__replace">
+          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.docx" class="visually-hidden" @change="onReplaceResume" />
+          <span class="file__replace-btn"><AppIcon name="upload" :size="16" />{{ updating ? 'Загрузка…' : 'Заменить файл' }}</span>
         </label>
       </div>
     </div>
-    <p class="secondary">{{ resume.filename }}</p>
   </BaseCard>
 </template>
 
 <style scoped>
-.section-header {
+.file {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--space-m);
-  margin-bottom: var(--space-m);
+  gap: var(--space-sm);
+  padding: 10px var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
 }
 
-.section-header h2 {
-  margin: 0;
+.file__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-m);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
 }
 
-.replace-btn {
+.file__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--font-weight-semibold);
+}
+
+.file__actions {
+  display: flex;
+  gap: var(--space-s);
+  margin-left: auto;
+  flex: none;
+}
+
+.file__replace {
   cursor: pointer;
 }
 
-.btn-like {
+.file__replace-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: var(--font-size-s);
-  font-weight: 500;
-  border-radius: var(--radius-s);
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--space-sm);
   border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-m);
   background: var(--color-surface);
-  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
-.btn-like:hover {
-  background: var(--color-surface-subtle);
+.file__replace:hover .file__replace-btn {
+  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+}
+
+.file__replace:focus-within .file__replace-btn {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 </style>

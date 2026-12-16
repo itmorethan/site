@@ -23,6 +23,7 @@ watch(ready, (value) => {
   if (value && !started) {
     started = true
     // Egress starts recording after this message in the console.
+    // eslint-disable-next-line no-console -- console output is the recorder's control channel
     console.log('START_RECORDING')
   }
 })
@@ -30,6 +31,7 @@ watch(ready, (value) => {
 watch(
   () => editor.state.closedReason,
   (reason) => {
+    // eslint-disable-next-line no-console -- console output is the recorder's control channel
     if (reason) console.log('END_RECORDING')
   },
 )

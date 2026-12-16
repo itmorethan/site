@@ -8,7 +8,7 @@ import ContestActivityPanel from '@/features/contests/components/ContestActivity
 import ContestTasksCard from '@/features/contests/components/ContestTasksCard.vue'
 import { useContest, useContestTasks, useCreateContest, useUpdateContest } from '@/features/contests/queries'
 import { useNotifications } from '@/shared/composables/useNotifications'
-import { BaseButton, BaseCard, BaseInput, BaseSelect, EmptyState, type SelectOption } from '@/shared/ui'
+import { BackLink, BaseButton, BaseCard, BaseInput, BaseSelect, EmptyState, type SelectOption } from '@/shared/ui'
 
 const { contestId = undefined } = defineProps<{ contestId?: string }>()
 
@@ -106,7 +106,7 @@ async function saveContest() {
 <template>
   <div class="page">
     <div class="back-link">
-      <RouterLink :to="{ name: 'contests' }">← Все контесты</RouterLink>
+      <BackLink :to="{ name: 'contests' }">Все контесты</BackLink>
     </div>
 
     <EmptyState v-if="loading" title="Загрузка контеста…" />

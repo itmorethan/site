@@ -21,6 +21,7 @@ import { formatCountdown, useNow } from '@/shared/composables/useCountdown'
 import { useNotifications } from '@/shared/composables/useNotifications'
 import { useTheme } from '@/shared/composables/useTheme'
 import {
+  PageHeader,
   BaseButton,
   BaseCard,
   BaseSelect,
@@ -230,22 +231,16 @@ async function submitSolution() {
 
 <template>
   <div class="page page-wide">
-    <div class="back-link">
-      <RouterLink :to="{ name: 'contests' }">← Все контесты</RouterLink>
-    </div>
 
     <EmptyState v-if="errorMessage" tone="danger" title="Не удалось открыть контест" :description="errorMessage" />
     <EmptyState v-else-if="loading" title="Загрузка контеста…" />
 
     <template v-else-if="contest">
-      <div class="page-header">
-        <div>
-          <h1>{{ contest.name }}</h1>
-          <p class="muted contest-meta">
-            Длительность попытки: {{ formatIsoDuration(contest.duration) }} · Лимит попыток: {{ contest.maxAttempts }}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        :title="contest.name"
+        :crumbs="[{ label: 'Контесты', to: { name: 'contests' } }, { label: contest.name }]"
+        :subtitle="`Длительность попытки: ${formatIsoDuration(contest.duration)} · Лимит попыток: ${contest.maxAttempts}`"
+      />
 
       <ContestAttemptBar
         v-if="canManageAttempt"
@@ -284,9 +279,8 @@ async function submitSolution() {
 
       <EmptyState v-else-if="!tasks.length" title="В контесте пока нет задач" />
 
-      <div v-else class="page-sidebar">
-        <BaseCard tag="aside" padding="sm" class="stack-sm">
-          <h3>Задачи ({{ tasks.length }})</h3>
+      <div v-else class="work work--nav">
+        <BaseCard tag="aside" class="work__side" title="Задачи" :meta="String(tasks.length)" padding="sm">
           <button
             v-for="(task, index) in tasks"
             :key="task.id"
@@ -295,17 +289,16 @@ async function submitSolution() {
             :class="{ 'task-tab--active': task.id === selectedTaskId }"
             @click="selectedTaskId = task.id"
           >
-            <span class="task-tab__idx">{{ index + 1 }}.</span>
+            <span class="task-tab__idx">{{ String.fromCharCode(65 + index) }}</span>
             <span>{{ task.name }}</span>
           </button>
         </BaseCard>
 
-        <div v-if="activeTask" class="stack">
+        <div v-if="activeTask" class="work__main">
           <ContestTaskStatementCard :task="activeTask" :open-tests="openTests" />
 
-          <BaseCard v-if="isCandidate" class="stack">
-            <div class="editor-toolbar">
-              <h2>Решение</h2>
+          <BaseCard v-if="isCandidate" title="Решение">
+            <template #actions>
               <div class="row">
                 <BaseSelect
                   v-model="selectedLanguageId"
@@ -322,9 +315,9 @@ async function submitSolution() {
                   Отправить решение
                 </BaseButton>
               </div>
-            </div>
+            </template>
 
-            <p v-if="!activeAttempt" class="muted">
+            <p v-if="!activeAttempt" class="muted editor-hint">
               Чтобы отправлять решения на проверку, начните попытку контеста.
             </p>
 
@@ -340,10 +333,8 @@ async function submitSolution() {
         </div>
       </div>
 
-      <BaseCard v-if="myAttempts.length" padding="none" class="table-card attempts-history">
-        <div class="table-card__header">
-          <h2>История попыток</h2>
-        </div>
+      <BaseCard v-if="myAttempts.length" title="История попыток" padding="none" class="attempts-history">
+        <div class="table-wrap">
         <table>
           <thead>
             <tr>
@@ -366,6 +357,7 @@ async function submitSolution() {
             </tr>
           </tbody>
         </table>
+        </div>
       </BaseCard>
     </template>
 
@@ -382,15 +374,6 @@ async function submitSolution() {
 </template>
 
 <style scoped>
-.back-link {
-  margin-bottom: var(--space-m);
-  font-size: var(--font-size-s);
-}
-
-.contest-meta {
-  margin: var(--space-xs) 0 0;
-}
-
 .attempts-history {
   margin-top: var(--space-l);
 }
@@ -400,62 +383,50 @@ async function submitSolution() {
   align-items: center;
   gap: var(--space-s);
   width: 100%;
-  text-align: left;
-  font: inherit;
-  font-size: var(--font-size-s);
-  padding: 10px 12px;
-  border-radius: var(--radius-s);
-  border: 1px solid transparent;
+  min-height: 36px;
+  padding: 6px var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-m);
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
   cursor: pointer;
 }
 
-.task-tab:hover {
-  background: var(--color-surface-subtle);
+.task-tab + .task-tab {
+  margin-top: var(--space-2xs);
 }
 
-.task-tab--active {
+.task-tab:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.task-tab--active,
+.task-tab--active:hover {
   background: var(--color-primary-soft);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  font-weight: 600;
+  color: var(--color-primary-text);
 }
 
 .task-tab__idx {
-  opacity: 0.7;
+  min-width: 20px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
 }
 
-.editor-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-m);
-  flex-wrap: wrap;
+.task-tab--active .task-tab__idx {
+  color: inherit;
 }
 
-.editor-toolbar h2 {
-  margin: 0;
+.editor-hint {
+  margin-bottom: var(--space-sm);
 }
 
 .lang-select {
   min-width: 200px;
 }
 
-.table-card {
-  overflow-x: auto;
-}
-
-.table-card__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-m);
-  flex-wrap: wrap;
-  padding: var(--space-l) var(--space-l) var(--space-s);
-}
-
-.table-card__header h2 {
-  margin: 0;
-}
 </style>

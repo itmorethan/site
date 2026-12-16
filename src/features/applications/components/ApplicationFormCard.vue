@@ -7,18 +7,18 @@ import { useNotifications } from '@/shared/composables/useNotifications'
 import { BaseButton, BaseCard, BaseInput, BaseSelect, BaseTextarea, SkillTag, type SelectOption } from '@/shared/ui'
 import { workFormatLabel } from '@/shared/utils/format'
 
-const workFormatOptions: SelectOption[] = [
-  { value: 'OFFICE', label: workFormatLabel.OFFICE },
-  { value: 'DISTANT', label: workFormatLabel.DISTANT },
-  { value: 'HYBRID', label: workFormatLabel.HYBRID },
-]
-
 const { applicationId, form, allSkills, canEdit } = defineProps<{
   applicationId: string
   form: ApplicationForm
   allSkills: Skill[]
   canEdit: boolean
 }>()
+
+const workFormatOptions: SelectOption[] = [
+  { value: 'OFFICE', label: workFormatLabel.OFFICE },
+  { value: 'DISTANT', label: workFormatLabel.DISTANT },
+  { value: 'HYBRID', label: workFormatLabel.HYBRID },
+]
 
 const { show, notifyError } = useNotifications()
 const updateFormMutation = useUpdateForm(() => applicationId)
@@ -74,13 +74,10 @@ async function saveForm() {
 </script>
 
 <template>
-  <BaseCard>
-    <div class="section-header">
-      <h2>Анкета кандидата</h2>
-      <BaseButton v-if="canEdit && !editing" size="sm" variant="secondary" @click="startEdit">
-        Редактировать
-      </BaseButton>
-    </div>
+  <BaseCard title="Анкета кандидата">
+    <template v-if="canEdit && !editing" #actions>
+      <BaseButton size="sm" variant="secondary" icon="edit" @click="startEdit">Редактировать</BaseButton>
+    </template>
 
     <form v-if="editing" class="stack" @submit.prevent="saveForm">
       <div class="form-grid">
@@ -96,7 +93,7 @@ async function saveForm() {
       <BaseTextarea v-model="jobExp" label="Опыт работы" :rows="3" />
       <BaseTextarea v-model="petProjects" label="Pet-проекты" :rows="3" />
       <div v-if="allSkills.length" class="stack-sm">
-        <span class="field-label">Навыки</span>
+        <span class="t-label">Навыки</span>
         <div class="skills-wrap">
           <SkillTag
             v-for="skill in allSkills"
@@ -114,93 +111,38 @@ async function saveForm() {
       </div>
     </form>
 
-    <dl v-else class="form-details">
-      <div>
-        <dt>Учебное заведение</dt>
-        <dd>{{ form.university || 'Не указано' }}</dd>
-      </div>
-      <div>
-        <dt>Формат работы</dt>
-        <dd>{{ form.workFormat ? workFormatLabel[form.workFormat] : 'Не указан' }}</dd>
-      </div>
-      <div>
-        <dt>Мотивация</dt>
-        <dd class="pre-line">{{ form.motivation || 'Не указана' }}</dd>
-      </div>
-      <div>
-        <dt>Опыт работы</dt>
-        <dd class="pre-line">{{ form.jobExp || 'Не указан' }}</dd>
-      </div>
-      <div>
-        <dt>Pet-проекты</dt>
-        <dd class="pre-line">{{ form.petProjects || 'Не указаны' }}</dd>
-      </div>
-      <div v-if="form.skillIds.length">
+    <dl v-else class="facts">
+      <dt>Учебное заведение</dt>
+      <dd>{{ form.university || 'Не указано' }}</dd>
+      <dt>Формат работы</dt>
+      <dd>{{ form.workFormat ? workFormatLabel[form.workFormat] : 'Не указан' }}</dd>
+      <dt>Мотивация</dt>
+      <dd class="pre-line">{{ form.motivation || 'Не указана' }}</dd>
+      <dt>Опыт работы</dt>
+      <dd class="pre-line">{{ form.jobExp || 'Не указан' }}</dd>
+      <dt>Pet-проекты</dt>
+      <dd class="pre-line">{{ form.petProjects || 'Не указаны' }}</dd>
+      <template v-if="form.skillIds.length">
         <dt>Навыки</dt>
-        <dd class="skills-wrap">
-          <SkillTag
-            v-for="skillId in form.skillIds"
-            :key="skillId"
-            :label="skillMap.get(skillId) ?? skillId"
-          />
+        <dd class="chips">
+          <SkillTag v-for="skillId in form.skillIds" :key="skillId" :label="skillMap.get(skillId) ?? skillId" />
         </dd>
-      </div>
+      </template>
     </dl>
   </BaseCard>
 </template>
 
 <style scoped>
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-m);
-  margin-bottom: var(--space-m);
-}
-
-.section-header h2 {
-  margin: 0;
-}
-
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-m);
 }
 
-.field-label {
-  font-size: var(--font-size-s);
-  font-weight: 500;
-}
-
 .skills-wrap {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.form-details {
-  display: grid;
-  gap: var(--space-m);
-  margin: 0;
-}
-
-.form-details dt {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-xs);
-}
-
-.form-details dd {
-  margin: 0;
-  color: var(--color-text);
-}
-
-.pre-line {
-  white-space: pre-line;
 }
 
 @media (max-width: 640px) {
