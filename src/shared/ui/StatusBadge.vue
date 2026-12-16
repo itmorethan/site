@@ -1,20 +1,32 @@
 <script setup lang="ts">
-export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'accent'
+/**
+ * Status of a record (application stage, vacancy status, submission state).
+ * Tone carries meaning: info = in progress (blue), process = service marks such as «вторая проверка» (violet),
+ * success, warning (waiting / attention), danger (rejection, failure), neutral (new, archived).
+ * The dot plus the label keep the status readable without color.
+ */
+export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'process' | 'accent'
 
 const {
   tone = 'neutral',
   label = undefined,
-  dot = false,
+  dot = true,
+  outline = false,
 } = defineProps<{
   tone?: BadgeTone
   label?: string
   dot?: boolean
+  /** Non-clickable outlined label (grade, format). */
+  outline?: boolean
 }>()
+
+/** `accent` is the legacy name of `process`. */
+const resolvedTone = tone === 'accent' ? 'process' : tone
 </script>
 
 <template>
-  <span class="ui-badge" :data-tone="tone">
-    <span v-if="dot" class="ui-badge__dot" aria-hidden="true" />
+  <span class="ui-badge" :data-tone="resolvedTone" :data-outline="outline || undefined">
+    <span v-if="dot && !outline" class="ui-badge__dot" aria-hidden="true" />
     <slot>{{ label }}</slot>
   </span>
 </template>
@@ -24,11 +36,10 @@ const {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  line-height: 1.4;
+  height: 22px;
+  padding: 0 var(--space-s);
+  border-radius: var(--radius-xs);
+  font: var(--font-weight-semibold) var(--font-size-xs) / var(--line-height-xs) var(--font-sans);
   white-space: nowrap;
 }
 
@@ -40,13 +51,13 @@ const {
 }
 
 .ui-badge[data-tone='neutral'] {
-  background: var(--color-surface-subtle);
+  background: var(--color-surface-hover);
   color: var(--color-text-secondary);
 }
 
 .ui-badge[data-tone='info'] {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .ui-badge[data-tone='success'] {
@@ -64,8 +75,14 @@ const {
   color: var(--color-danger);
 }
 
-.ui-badge[data-tone='accent'] {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+.ui-badge[data-tone='process'] {
+  background: var(--color-process-soft);
+  color: var(--color-process);
+}
+
+.ui-badge[data-outline] {
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
 }
 </style>
