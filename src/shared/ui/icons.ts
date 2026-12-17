@@ -1,5 +1,5 @@
 /**
- * Outline icon set: 20×20 grid, 1.5px stroke, round caps — the my.itmo icon style.
+ * Outline icon set: 20×20 grid, 1.5px stroke, round caps.
  * Each entry is the inner SVG markup. Add new icons here in the same grid and stroke;
  * never use emoji or Unicode glyphs as icons.
  */
@@ -48,6 +48,7 @@ export const icons = {
   alertCircle: '<circle cx="10" cy="10" r="7.5"/><path d="M10 6v4.5M10 13.5v.2"/>',
   checkCircle: '<circle cx="10" cy="10" r="7.5"/><path d="M6.8 10.3l2.2 2.2 4.3-4.5"/>',
   clock: '<circle cx="10" cy="10" r="7.5"/><path d="M10 6v4.3l2.8 1.7"/>',
+  ruble: '<path d="M7.5 16.5v-13H12a3.25 3.25 0 010 6.5H5M5 13.5h7"/>',
   pin: '<path d="M10 17.5s5.5-5 5.5-9.3a5.5 5.5 0 10-11 0c0 4.3 5.5 9.3 5.5 9.3z"/><circle cx="10" cy="8.2" r="2"/>',
   laptop: '<rect x="4" y="4.5" width="12" height="8.5" rx="1"/><path d="M2 15.5h16"/>',
   filter: '<path d="M3 4.5h14l-5.3 6.3v4.7l-3.4 1.5v-6.2z"/>',

@@ -23,6 +23,8 @@ export const uploadResume = (file: File) => request<Resume>('/api/resumes', { me
 export const updateResume = (resumeId: string, file: File) =>
   request<Resume>(base(resumeId), { method: 'PUT', body: toFormData(file) })
 
+export const deleteResume = (resumeId: string) => request<void>(base(resumeId), { method: 'DELETE' })
+
 export const getResume = (resumeId: string, signal?: AbortSignal) => request<Resume>(base(resumeId), { signal })
 
 export const downloadResume = (resumeId: string, signal?: AbortSignal) =>

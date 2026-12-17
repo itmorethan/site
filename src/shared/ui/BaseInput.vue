@@ -17,6 +17,7 @@ const {
   min = undefined,
   max = undefined,
   step = undefined,
+  maxlength = undefined,
   mono = false,
   icon = undefined,
   iconRight = undefined,
@@ -26,7 +27,6 @@ const {
   label?: string
   type?: string
   placeholder?: string
-  /** Error text under the field: name the problem and how to fix it. */
   error?: string | null
   hint?: string
   disabled?: boolean
@@ -35,11 +35,11 @@ const {
   min?: number | string
   max?: number | string
   step?: number | string
+  maxlength?: number
   mono?: boolean
   icon?: IconName
   iconRight?: IconName
   size?: 'sm' | 'md'
-  /** Accessible name when there is no visible label (e.g. search fields). */
   ariaLabel?: string
 }>()
 
@@ -72,6 +72,7 @@ const id = useId()
         :min="min"
         :max="max"
         :step="step"
+        :maxlength="maxlength"
         :aria-label="label ? undefined : ariaLabel"
         :aria-invalid="Boolean(error) || undefined"
         :aria-describedby="error || hint ? `${id}-desc` : undefined"

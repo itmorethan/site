@@ -23,7 +23,6 @@ const {
   disabled?: boolean
   required?: boolean
   mono?: boolean
-  /** Shows a «12 / 500» counter under the field. */
   maxlength?: number
 }>()
 
@@ -63,7 +62,9 @@ const id = useId()
 }
 
 .ui-textarea__count {
+  flex: none;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 </style>

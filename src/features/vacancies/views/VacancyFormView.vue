@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { BackLink, BaseButton, BaseCard, BaseInput, BaseTextarea, EmptyState, SkillTag } from '@/shared/ui'
+import { BackLink, BaseButton, BaseCard, BaseInput, BaseTextarea, EmptyState, RangeInput, SkillTag } from '@/shared/ui'
 import { useSkills } from '@/features/catalogs/queries'
 import { useFormErrors } from '@/shared/composables/useFormErrors'
 import { useCreateVacancy, useUpdateVacancy, useVacancy } from '@/features/vacancies/queries'
 import { getErrorMessage } from '@/shared/utils/errors'
 
 const { vacancyId = undefined } = defineProps<{ vacancyId?: string }>()
+
+const SUMMARY_MAX = 300
+const EXPERIENCE_MAX = 50
 
 const router = useRouter()
 const isEdit = computed(() => Boolean(vacancyId))
@@ -19,9 +22,13 @@ const createMutation = useCreateVacancy()
 const updateMutation = useUpdateVacancy(() => vacancyId ?? '')
 
 const title = ref('')
+const summary = ref('')
 const description = ref('')
 const city = ref('')
-const salary = ref<string | number>('')
+const salaryFrom = ref<string | number>('')
+const salaryTo = ref<string | number>('')
+const experienceFrom = ref<string | number>('')
+const experienceTo = ref<string | number>('')
 const selectedSkillIds = ref<string[]>([])
 const touched = ref(false)
 const formErrors = useFormErrors()
@@ -36,9 +43,13 @@ watch(
     submitError.value = null
     if (!vacancyId) {
       title.value = ''
+      summary.value = ''
       description.value = ''
       city.value = ''
-      salary.value = ''
+      salaryFrom.value = ''
+      salaryTo.value = ''
+      experienceFrom.value = ''
+      experienceTo.value = ''
       selectedSkillIds.value = []
     }
   },
@@ -49,9 +60,13 @@ watch(
   (vacancy) => {
     if (!vacancy) return
     title.value = vacancy.title
+    summary.value = vacancy.summary ?? ''
     description.value = vacancy.description
     city.value = vacancy.city ?? ''
-    salary.value = vacancy.salary ?? ''
+    salaryFrom.value = vacancy.salaryFrom ?? ''
+    salaryTo.value = vacancy.salaryTo ?? ''
+    experienceFrom.value = vacancy.experienceFrom ?? ''
+    experienceTo.value = vacancy.experienceTo ?? ''
     selectedSkillIds.value = vacancy.skills.map((s) => s.id)
   },
   { immediate: true },
@@ -68,6 +83,11 @@ const titleError = computed(() => {
   return serverErrors.value.title ?? null
 })
 
+const summaryError = computed(() => {
+  if (summary.value.trim().length > SUMMARY_MAX) return `Сократите описание до ${SUMMARY_MAX} символов`
+  return serverErrors.value.summary ?? null
+})
+
 const descriptionError = computed(() => {
   if (!description.value.trim()) return 'Введите описание вакансии'
   return serverErrors.value.description ?? null
@@ -75,9 +95,41 @@ const descriptionError = computed(() => {
 
 const cityError = computed(() => serverErrors.value.city ?? null)
 
-const salaryError = computed(() => {
-  if (salary.value !== '' && Number(salary.value) < 0) return 'Зарплата не может быть отрицательной'
-  return serverErrors.value.salary ?? null
+function toNumber(value: string | number): number | null {
+  return value === '' ? null : Number(value)
+}
+
+const salaryFromError = computed(() => {
+  const from = toNumber(salaryFrom.value)
+  if (from !== null && from < 0) return 'Сумма не может быть отрицательной'
+  return serverErrors.value.salaryFrom ?? null
+})
+
+const salaryToError = computed(() => {
+  const from = toNumber(salaryFrom.value)
+  const to = toNumber(salaryTo.value)
+  if (to !== null && to < 0) return 'Сумма не может быть отрицательной'
+  if (from !== null && to !== null && from > to) return 'Меньше значения «от»'
+  return serverErrors.value.salaryTo ?? null
+})
+
+function experienceBoundError(value: number | null): string | null {
+  if (value === null) return null
+  if (!Number.isInteger(value) || value < 0 || value > EXPERIENCE_MAX) return `Целое число лет от 0 до ${EXPERIENCE_MAX}`
+  return null
+}
+
+const experienceFromError = computed(
+  () => experienceBoundError(toNumber(experienceFrom.value)) ?? serverErrors.value.experienceFrom ?? null,
+)
+
+const experienceToError = computed(() => {
+  const from = toNumber(experienceFrom.value)
+  const to = toNumber(experienceTo.value)
+  const boundError = experienceBoundError(to)
+  if (boundError) return boundError
+  if (from !== null && to !== null && from > to) return 'Меньше значения «от»'
+  return serverErrors.value.experienceTo ?? null
 })
 
 function toggleSkill(skillId: string) {
@@ -92,13 +144,26 @@ async function submit() {
   touched.value = true
   formErrors.clear()
   submitError.value = null
-  if (titleError.value || descriptionError.value || salaryError.value) return
+  const errors = [
+    titleError.value,
+    summaryError.value,
+    descriptionError.value,
+    salaryFromError.value,
+    salaryToError.value,
+    experienceFromError.value,
+    experienceToError.value,
+  ]
+  if (errors.some(Boolean)) return
 
   const payload = {
     title: title.value.trim(),
+    summary: summary.value.trim() || null,
     description: description.value.trim(),
     city: city.value.trim() || null,
-    salary: salary.value === '' ? null : Number(salary.value),
+    salaryFrom: toNumber(salaryFrom.value),
+    salaryTo: toNumber(salaryTo.value),
+    experienceFrom: toNumber(experienceFrom.value),
+    experienceTo: toNumber(experienceTo.value),
     skillIds: selectedSkillIds.value,
   }
 
@@ -134,21 +199,47 @@ async function submit() {
           required
         />
 
+        <BaseTextarea
+          v-model="summary"
+          label="Кратко о вакансии"
+          placeholder="Главная задача и чем интересна работа, в одном-двух предложениях"
+          hint="Показывается в списке вакансий под названием"
+          :rows="2"
+          :maxlength="SUMMARY_MAX"
+          :error="touched ? summaryError : null"
+        />
+
+        <BaseInput
+          v-model="city"
+          class="city"
+          label="Город"
+          placeholder="Санкт-Петербург"
+          :error="touched ? cityError : null"
+        />
+
         <div class="form-grid">
-          <BaseInput
-            v-model="city"
-            label="Город"
-            placeholder="Санкт-Петербург"
-            :error="touched ? cityError : null"
+          <RangeInput
+            v-model:from="experienceFrom"
+            v-model:to="experienceTo"
+            label="Опыт работы, лет"
+            from-placeholder="от 1"
+            to-placeholder="до 3"
+            :max="EXPERIENCE_MAX"
+            :step="1"
+            :from-error="touched ? experienceFromError : null"
+            :to-error="touched ? experienceToError : null"
+            hint="Оставьте пустым, если опыт не важен; 0 в поле «до» — без опыта"
           />
-          <BaseInput
-            v-model="salary"
-            label="Зарплата от, ₽"
-            type="number"
-            min="0"
-            step="5000"
-            placeholder="180000"
-            :error="touched ? salaryError : null"
+          <RangeInput
+            v-model:from="salaryFrom"
+            v-model:to="salaryTo"
+            label="Зарплата, ₽"
+            from-placeholder="от 150 000"
+            to-placeholder="до 220 000"
+            :step="5000"
+            :from-error="touched ? salaryFromError : null"
+            :to-error="touched ? salaryToError : null"
+            hint="Вилка или одна граница; без суммы вакансия не попадёт в фильтр по зарплате"
           />
         </div>
 
@@ -204,6 +295,14 @@ async function submit() {
   gap: var(--space-m);
 }
 
+.form-card h1 {
+  margin-bottom: var(--space-l);
+}
+
+.city {
+  max-width: calc(50% - var(--space-m) / 2);
+}
+
 .field-label {
   font-size: var(--font-size-s);
   font-weight: 500;
@@ -218,6 +317,10 @@ async function submit() {
 @media (max-width: 640px) {
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .city {
+    max-width: none;
   }
 }
 </style>

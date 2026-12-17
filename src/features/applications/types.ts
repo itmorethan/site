@@ -3,19 +3,26 @@ import type { ApplicationStatus, PersonSummary, WorkFormat } from '@/shared/api/
 export interface Resume {
   id: string
   filename: string
+  createdAt: string
+  activeApplicationCount?: number
 }
 
 export interface ApplicationForm {
   id: string
+  name: string | null
   university: string | null
   motivation: string | null
   petProjects: string | null
   jobExp: string | null
   workFormat: WorkFormat | null
   skillIds: string[]
+  createdAt: string
+  activeApplicationCount?: number
+  editable?: boolean
 }
 
 export interface ApplicationFormPayload {
+  name: string | null
   university: string | null
   motivation: string | null
   petProjects: string | null
