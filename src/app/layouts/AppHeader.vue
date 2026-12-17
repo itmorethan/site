@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BrandLogo from '@/shared/ui/BrandLogo.vue'
 import { AppIcon, BaseButton, IconButton } from '@/shared/ui'
 import UserMenu from '@/app/layouts/UserMenu.vue'
+import NotificationsMenu from '@/features/notifications/components/NotificationsMenu.vue'
 import { useSession } from '@/features/auth/useSession'
 import { useTheme } from '@/shared/composables/useTheme'
 import { homeRoute, roleDisplayLabel, visibleNavItems } from '@/app/navigation'
@@ -51,7 +52,7 @@ async function signOut() {
           @click="toggle"
         />
         <template v-if="person">
-          <IconButton icon="bell" label="Уведомления" :to="{ name: 'coming-soon', params: { section: 'notifications' } }" />
+          <NotificationsMenu />
           <span class="appbar__divider" aria-hidden="true" />
           <UserMenu :name="person.name" :role-line="roleLine" @logout="signOut" />
         </template>
