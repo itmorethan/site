@@ -46,7 +46,7 @@ const canScheduleInterview = computed(() => can.scheduleInterview(person.value) 
 const shortId = computed(() => application.value?.id.slice(0, 8) ?? '')
 const subtitle = computed(() => {
   if (!vacancy.value) return undefined
-  const parts = [vacancy.value.company.name, formatSalary(vacancy.value.salary)]
+  const parts = [vacancy.value.company.name, formatSalary(vacancy.value.salaryFrom, vacancy.value.salaryTo)]
   if (vacancy.value.city) parts.push(vacancy.value.city)
   return parts.join(' · ')
 })

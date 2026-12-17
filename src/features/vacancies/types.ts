@@ -1,11 +1,23 @@
-import type { ApplicationStatus, Company, PersonSummary, Skill, TeamSummary, VacancyStatus } from '@/shared/api/types'
+import type {
+  ApplicationStatus,
+  Company,
+  PersonSummary,
+  Skill,
+  TeamSummary,
+  VacancyStatus,
+} from '@/shared/api/types'
 import type { ScoreMetrics } from '@/features/applications/types'
 
 export interface VacancyListItem {
   id: string
   title: string
+  summary: string | null
   city: string | null
-  salary: number | null
+  salaryFrom: number | null
+  salaryTo: number | null
+  experienceFrom: number | null
+  experienceTo: number | null
+  skillIds: string[]
   status: VacancyStatus
   createdAt: string
   companyId: string
@@ -15,12 +27,16 @@ export interface VacancyListItem {
 export interface Vacancy {
   id: string
   title: string
+  summary: string | null
   description: string
   team: TeamSummary
   company: Company
   city: string | null
   status: VacancyStatus
-  salary: number | null
+  salaryFrom: number | null
+  salaryTo: number | null
+  experienceFrom: number | null
+  experienceTo: number | null
   skills: Skill[]
   createdAt: string
   closedAt: string | null

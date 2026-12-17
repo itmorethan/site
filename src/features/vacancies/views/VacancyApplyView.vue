@@ -95,7 +95,7 @@ async function submit() {
         <div class="row">
           <div>
             <h2>{{ vacancy.title }}</h2>
-            <span class="muted">{{ vacancy.company.name }} · {{ formatSalary(vacancy.salary) }}</span>
+            <span class="muted">{{ vacancy.company.name }} · {{ formatSalary(vacancy.salaryFrom, vacancy.salaryTo) }}</span>
           </div>
         </div>
       </BaseCard>
