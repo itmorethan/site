@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import * as api from '@/features/analytics/api'
 import { analyticsKeys } from '@/app/queryKeys'
@@ -31,5 +31,24 @@ export function usePersonStatistics(
     }),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
+  })
+}
+
+export function usePersonsStatistics(
+  personIds: MaybeRefOrGetter<readonly string[]>,
+  query: MaybeRefOrGetter<api.PersonAnalyticsQuery>,
+) {
+  return useQueries({
+    queries: computed(() => {
+      const q = toValue(query)
+      const hasRange = Boolean(q.from && q.to && q.from <= q.to)
+      return toValue(personIds).map((personId) => ({
+        queryKey: analyticsKeys.person(personId, q),
+        queryFn: ({ signal }: { signal: AbortSignal }) => api.getPersonStatistics(personId, q, signal),
+        enabled: Boolean(personId) && hasRange,
+        placeholderData: keepPreviousData,
+        staleTime: 60_000,
+      }))
+    }),
   })
 }

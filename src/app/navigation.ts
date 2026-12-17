@@ -37,6 +37,11 @@ export const stubSections = {
     icon: 'report',
     description: 'Выгрузка отчётов по найму и продуктивности в PDF и XLSX за выбранный период.',
   },
+  services: {
+    title: 'Состояние сервисов',
+    icon: 'server',
+    description: 'Доступность сервисов платформы: ядра, раннера контестов, лайв-кодинга и хранилища.',
+  },
   'system-log': {
     title: 'Журнал системы',
     icon: 'journal',
@@ -107,7 +112,7 @@ const roleNav: Record<Role, NavItem[]> = {
     { label: 'Сотрудники', icon: 'users', to: { name: 'persons' } },
   ],
   ADMIN: [
-    { label: 'Состояние кластера', icon: 'server', to: { name: 'admin-cluster' } },
+    stub('services'),
     stub('system-log'),
     { label: 'Справочники', icon: 'book', to: { name: 'admin-companies' } },
     { label: 'Пользователи', icon: 'users', to: { name: 'persons' } },
