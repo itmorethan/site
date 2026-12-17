@@ -182,6 +182,12 @@ export const router = createRouter({
           meta: { roles: ['MANAGER'] },
         },
         {
+          path: 'analytics/productivity',
+          name: 'productivity-analytics',
+          component: () => import('@/features/analytics/views/ProductivityAnalyticsView.vue'),
+          meta: { roles: ['MANAGER'] },
+        },
+        {
           path: 'analytics/me',
           name: 'my-analytics',
           component: () => import('@/features/analytics/views/PersonAnalyticsView.vue'),
