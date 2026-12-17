@@ -27,16 +27,6 @@ export const stubSections = {
     description:
       'Поиск по базе кандидатов со стеком, грейдом и результатами контестов, чтобы пригласить человека на вакансию команды.',
   },
-  'system-log': {
-    title: 'Журнал системы',
-    icon: 'journal',
-    description: 'Журнал действий пользователей и системных событий с фильтрами по дате, роли и типу события.',
-  },
-  settings: {
-    title: 'Настройки',
-    icon: 'settings',
-    description: 'Общие настройки платформы: шаблоны писем, веса рекомендательной оценки по умолчанию, интеграции.',
-  },
   notifications: {
     title: 'Уведомления',
     icon: 'bell',
@@ -97,7 +87,6 @@ const roleNav: Record<Role, NavItem[]> = {
   ],
   ADMIN: [
     { label: 'Состояние кластера', icon: 'server', to: { name: 'admin-cluster' } },
-    stub('system-log'),
     { label: 'Справочники', icon: 'book', to: { name: 'admin-companies' } },
     { label: 'Пользователи', icon: 'users', to: { name: 'persons' } },
     { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
@@ -106,7 +95,6 @@ const roleNav: Record<Role, NavItem[]> = {
     { label: 'Задачи', icon: 'task', to: { name: 'tasks' } },
     { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
     { label: 'Команды', icon: 'team', to: { name: 'teams' } },
-    stub('settings'),
   ],
 }
 
