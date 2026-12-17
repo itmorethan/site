@@ -4,7 +4,7 @@ import * as formsApi from '@/features/applications/api/forms'
 import * as resumesApi from '@/features/applications/api/resumes'
 import type { ApplicationForm, ApplicationFormPayload, Resume } from '@/features/applications/types'
 import { can } from '@/app/permissions'
-import { workFormatLabel } from '@/shared/utils/format'
+import { formatDate } from '@/shared/utils/format'
 import { applicationKeys, candidateDocKeys } from '@/app/queryKeys'
 import { useSession } from '@/features/auth/useSession'
 
@@ -12,12 +12,14 @@ const PAGE_SIZE = 100
 
 export { candidateDocKeys }
 
-export function formatFormTitle(form: ApplicationForm, index: number): string {
-  const parts: string[] = []
-  if (form.university) parts.push(form.university)
-  if (form.workFormat) parts.push(workFormatLabel[form.workFormat])
-  if (form.skillIds.length) parts.push(`навыков: ${form.skillIds.length}`)
-  return parts.length ? parts.join(' · ') : `Анкета #${index + 1}`
+export function formatFormTitle(form: ApplicationForm): string {
+  return form.name ?? `Анкета от ${formatDate(form.createdAt)}`
+}
+
+export function formatActiveUsage(count: number): string {
+  const singular = count % 10 === 1 && count % 100 !== 11
+  if (count === 1) return 'Прикреплено к активному отклику'
+  return `Прикреплено к ${count} ${singular ? 'активному отклику' : 'активным откликам'}`
 }
 
 export function useCandidateDocuments() {
@@ -53,11 +55,10 @@ export function useCandidateDocuments() {
     },
   })
 
-  const updateResumeMutation = useMutation({
-    mutationFn: ({ resumeId, file }: { resumeId: string; file: File }) => resumesApi.updateResume(resumeId, file),
+  const deleteResumeMutation = useMutation({
+    mutationFn: (resumeId: string) => resumesApi.deleteResume(resumeId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: candidateDocKeys.resumesAll })
-      void queryClient.invalidateQueries({ queryKey: applicationKeys.all })
     },
   })
 
@@ -77,13 +78,21 @@ export function useCandidateDocuments() {
     },
   })
 
+  const deleteFormMutation = useMutation({
+    mutationFn: (formId: string) => formsApi.deleteForm(formId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: candidateDocKeys.formsAll })
+    },
+  })
+
   return {
     resumes,
     forms,
     loading,
     uploadResumeMutation,
-    updateResumeMutation,
+    deleteResumeMutation,
     createFormMutation,
     updateFormMutation,
+    deleteFormMutation,
   }
 }

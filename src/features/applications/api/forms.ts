@@ -19,3 +19,5 @@ export const getForm = (formId: string, signal?: AbortSignal) => request<Applica
 
 export const updateForm = (formId: string, body: ApplicationFormPayload) =>
   request<ApplicationForm>(base(formId), { method: 'PUT', body })
+
+export const deleteForm = (formId: string) => request<void>(base(formId), { method: 'DELETE' })
