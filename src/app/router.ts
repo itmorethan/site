@@ -195,6 +195,12 @@ export const router = createRouter({
           meta: { roles: ROLES.ANALYTICS_SELF },
         },
         {
+          path: 'admin/cluster',
+          name: 'admin-cluster',
+          component: () => import('@/features/cluster/views/ClusterStateView.vue'),
+          meta: { roles: ['ADMIN'] },
+        },
+        {
           path: 'admin/companies',
           name: 'admin-companies',
           component: () => import('@/features/catalogs/views/AdminCatalogsView.vue'),
