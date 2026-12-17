@@ -27,11 +27,6 @@ export const stubSections = {
     description:
       'Поиск по базе кандидатов со стеком, грейдом и результатами контестов, чтобы пригласить человека на вакансию команды.',
   },
-  notifications: {
-    title: 'Уведомления',
-    icon: 'bell',
-    description: 'Все уведомления о новых откликах, этапах отбора, интервью и решениях в одном месте.',
-  },
 } as const satisfies Record<string, { title: string; icon: IconName; description: string }>
 
 export type StubSection = keyof typeof stubSections

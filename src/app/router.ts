@@ -233,6 +233,11 @@ export const router = createRouter({
           component: () => import('@/features/profile/views/ProfileView.vue'),
         },
         {
+          path: 'notifications',
+          name: 'notifications',
+          component: () => import('@/features/notifications/views/NotificationsView.vue'),
+        },
+        {
           path: 'interviews',
           name: 'interviews',
           component: () => import('@/features/interviews/views/InterviewsView.vue'),
