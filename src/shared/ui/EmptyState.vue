@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 import type { IconName } from './icons'
 
@@ -21,7 +22,7 @@ const {
   bare?: boolean
 }>()
 
-const resolvedIcon: IconName = icon ?? (tone === 'danger' ? 'alertCircle' : 'search')
+const resolvedIcon = computed<IconName>(() => icon ?? (tone === 'danger' ? 'alertCircle' : 'search'))
 </script>
 
 <template>

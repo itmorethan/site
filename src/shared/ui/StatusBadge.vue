@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 /**
  * Status of a record (application stage, vacancy status, submission state).
  * Tone carries meaning: info = in progress (blue), process = service marks such as «вторая проверка» (violet),
@@ -21,7 +23,7 @@ const {
 }>()
 
 /** `accent` is the legacy name of `process`. */
-const resolvedTone = tone === 'accent' ? 'process' : tone
+const resolvedTone = computed(() => (tone === 'accent' ? 'process' : tone))
 </script>
 
 <template>
