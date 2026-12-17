@@ -69,9 +69,18 @@ async function saveProfile() {
 </script>
 
 <template>
-  <BaseCard>
-    <h2>Личные данные</h2>
+  <BaseCard title="Личные данные">
     <form class="stack" novalidate @submit.prevent="saveProfile">
+      <dl v-if="person?.company || person?.team" class="facts org-facts">
+        <template v-if="person.company">
+          <dt>Компания</dt>
+          <dd>{{ person.company.name }}</dd>
+        </template>
+        <template v-if="person.team">
+          <dt>Команда</dt>
+          <dd>{{ person.team.name }}</dd>
+        </template>
+      </dl>
       <BaseInput
         v-model="name"
         label="Имя и фамилия"
@@ -101,3 +110,10 @@ async function saveProfile() {
     </form>
   </BaseCard>
 </template>
+
+<style scoped>
+.org-facts {
+  grid-template-columns: 120px minmax(0, 1fr);
+  font-size: var(--font-size-s);
+}
+</style>

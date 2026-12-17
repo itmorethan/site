@@ -12,6 +12,7 @@ export interface VacancyFilter {
   skillIds?: string[]
   city?: string
   minSalary?: number | null
+  experience?: number
   status?: VacancyStatus | ''
   companyId?: string
   teamId?: string
@@ -19,9 +20,13 @@ export interface VacancyFilter {
 
 export interface VacancyPayload {
   title: string
+  summary: string | null
   description: string
   city: string | null
-  salary: number | null
+  salaryFrom: number | null
+  salaryTo: number | null
+  experienceFrom: number | null
+  experienceTo: number | null
   skillIds: string[]
 }
 

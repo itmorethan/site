@@ -7,7 +7,7 @@ import { useCreateApplication } from '@/features/applications/queries'
 import { formatFormTitle, useCandidateDocuments } from '@/features/applications/useCandidateDocuments'
 import { useSkills } from '@/features/catalogs/queries'
 import { useVacancy } from '@/features/vacancies/queries'
-import { formatSalary, workFormatLabel } from '@/shared/utils/format'
+import { formatDate, formatSalary, workFormatLabel } from '@/shared/utils/format'
 
 const { vacancyId } = defineProps<{ vacancyId: string }>()
 
@@ -48,11 +48,11 @@ watch(
 )
 
 const resumeOptions = computed<SelectOption[]>(() =>
-  resumes.value.map((r) => ({ value: r.id, label: r.filename })),
+  resumes.value.map((r) => ({ value: r.id, label: `${r.filename} · ${formatDate(r.createdAt)}` })),
 )
 
 const formOptions = computed<SelectOption[]>(() =>
-  forms.value.map((f, idx) => ({ value: f.id, label: formatFormTitle(f, idx) })),
+  forms.value.map((f) => ({ value: f.id, label: formatFormTitle(f) })),
 )
 
 const selectedForm = computed(() => forms.value.find((f) => f.id === selectedFormId.value) ?? null)
@@ -95,7 +95,7 @@ async function submit() {
         <div class="row">
           <div>
             <h2>{{ vacancy.title }}</h2>
-            <span class="muted">{{ vacancy.company.name }} · {{ formatSalary(vacancy.salary) }}</span>
+            <span class="muted">{{ vacancy.company.name }} · {{ formatSalary(vacancy.salaryFrom, vacancy.salaryTo) }}</span>
           </div>
         </div>
       </BaseCard>

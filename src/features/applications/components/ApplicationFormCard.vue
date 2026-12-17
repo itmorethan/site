@@ -57,6 +57,7 @@ async function saveForm() {
     await updateFormMutation.mutateAsync({
       formId: form.id,
       body: {
+        name: form.name,
         university: university.value.trim() || null,
         workFormat: workFormat.value || null,
         motivation: motivation.value.trim() || null,

@@ -32,6 +32,7 @@ import {
   formatSalary,
   vacancyStatusLabel,
   vacancyStatusTone,
+  formatExperience,
 } from '@/shared/utils/format'
 
 const { vacancyId } = defineProps<{ vacancyId: string }>()
@@ -49,6 +50,9 @@ const attachContestMutation = useAttachContestToVacancy(() => vacancyId)
 const detachContestMutation = useDetachContestFromVacancy(() => vacancyId)
 
 const vacancy = computed(() => vacancyQuery.data.value ?? null)
+const experienceText = computed(() =>
+  vacancy.value ? formatExperience(vacancy.value.experienceFrom, vacancy.value.experienceTo) : null,
+)
 const contests = computed(() => contestsQuery.data.value ?? [])
 const loading = computed(() => vacancyQuery.isPending.value)
 const deleting = computed(() => deleteMutation.isPending.value)
@@ -169,12 +173,15 @@ async function detachContest(contestId: string) {
           <StatusBadge :tone="vacancyStatusTone[vacancy.status]" :label="vacancyStatusLabel[vacancy.status]" />
         </div>
 
-        <div class="hero__salary">{{ formatSalary(vacancy.salary) }}</div>
+        <p v-if="vacancy.summary" class="hero__summary">{{ vacancy.summary }}</p>
+
+        <div class="hero__salary">{{ formatSalary(vacancy.salaryFrom, vacancy.salaryTo) }}</div>
 
         <div class="hero__meta">
           <span><strong>{{ vacancy.company.name }}</strong></span>
           <span class="muted">· Команда: {{ vacancy.team.name }}</span>
           <span v-if="vacancy.city" class="muted">· {{ vacancy.city }}</span>
+          <span v-if="experienceText" class="muted">· {{ experienceText }}</span>
           <span class="muted">· Опубликована {{ formatDate(vacancy.createdAt) }}</span>
           <span v-if="vacancy.closedAt" class="muted">· Закрыта {{ formatDate(vacancy.closedAt) }}</span>
         </div>
@@ -321,6 +328,13 @@ async function detachContest(contestId: string) {
 
 .hero__top h1 {
   margin: 0;
+}
+
+.hero__summary {
+  max-width: 72ch;
+  font-size: var(--font-size-l);
+  line-height: var(--line-height-l);
+  color: var(--color-text-secondary);
 }
 
 .hero__salary {

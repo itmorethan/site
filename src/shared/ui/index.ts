@@ -1,4 +1,4 @@
-// Shared UI kit. Every screen is built from these; see GUIDELINES.md before adding a new one.
+// Shared UI kit. Every screen is built from these. See GUIDELINES.md before adding a new one.
 export { default as AppIcon } from './AppIcon.vue'
 export { default as BackLink } from './BackLink.vue'
 export { default as BaseButton } from './BaseButton.vue'
@@ -17,6 +17,7 @@ export { default as EmptyState } from './EmptyState.vue'
 export { default as IconButton } from './IconButton.vue'
 export { default as PageHeader } from './PageHeader.vue'
 export { default as PaginationBar } from './PaginationBar.vue'
+export { default as RangeInput } from './RangeInput.vue'
 export { default as ScoreRing } from './ScoreRing.vue'
 export { default as SegmentedControl } from './SegmentedControl.vue'
 export { default as SkillTag } from './SkillTag.vue'
