@@ -87,3 +87,7 @@ export const analyticsKeys = {
   hiring: (query: HiringAnalyticsQuery) => ['analytics', 'hiring', query] as const,
   person: (personId: string, query: PersonAnalyticsQuery) => ['analytics', 'person', personId, query] as const,
 }
+
+export const clusterKeys = {
+  runnerServers: ['runner-servers'] as const,
+}
