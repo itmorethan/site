@@ -2,6 +2,7 @@ import type { HiringAnalyticsQuery, PersonAnalyticsQuery } from '@/features/anal
 import type { ApplicationFilter } from '@/features/applications/api/applications'
 import type { CompanyFilter } from '@/features/catalogs/api/companies'
 import type { ContestFilter } from '@/features/contests/api/contests'
+import type { NotificationFilter } from '@/features/notifications/types'
 import type { PersonFilter } from '@/features/persons/api'
 import type { SubmissionFilter } from '@/features/contests/api/submissions'
 import type { TaskFilter } from '@/features/tasks/api'
@@ -90,4 +91,10 @@ export const analyticsKeys = {
 
 export const clusterKeys = {
   runnerServers: ['runner-servers'] as const,
+}
+
+export const notificationKeys = {
+  all: ['notifications'] as const,
+  list: (filter: NotificationFilter = {}) => ['notifications', 'list', filter] as const,
+  unreadCount: ['notifications', 'unread-count'] as const,
 }
