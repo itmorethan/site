@@ -6,6 +6,7 @@ export const ROLES = {
   RECRUITERS: ['HR', 'TEAM_LEAD', 'ADMIN'] as Role[],
   HR_OR_ADMIN: ['HR', 'ADMIN'] as Role[],
   LEAD_OR_ADMIN: ['TEAM_LEAD', 'ADMIN'] as Role[],
+  VACANCIES: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] as Role[],
   APPLICATIONS: ['CANDIDATE', 'HR', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] as Role[],
   TEAMS: ['HR', 'TEAM_LEAD', 'DEVELOPER', 'MANAGER', 'ADMIN'] as Role[],
   ANALYTICS_SELF: ['DEVELOPER', 'TEAM_LEAD', 'MANAGER', 'ADMIN'] as Role[],

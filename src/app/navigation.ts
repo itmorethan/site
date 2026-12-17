@@ -72,7 +72,6 @@ const roleNav: Record<Role, NavItem[]> = {
   ],
   DEVELOPER: [
     { label: 'Мои метрики', icon: 'chart', to: { name: 'my-analytics' } },
-    { label: 'Внутренние вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
     { label: 'Моя команда', icon: 'team', to: { name: 'teams' } },
     { label: 'Мой профиль', icon: 'user', to: { name: 'profile' } },
   ],
