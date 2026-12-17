@@ -27,21 +27,6 @@ export const stubSections = {
     description:
       'Поиск по базе кандидатов со стеком, грейдом и результатами контестов, чтобы пригласить человека на вакансию команды.',
   },
-  productivity: {
-    title: 'Продуктивность',
-    icon: 'chart',
-    description: 'Метрики команд и сотрудников за период: активность в репозиториях, задачи, динамика.',
-  },
-  reports: {
-    title: 'Отчёты',
-    icon: 'report',
-    description: 'Выгрузка отчётов по найму и продуктивности в PDF и XLSX за выбранный период.',
-  },
-  services: {
-    title: 'Состояние сервисов',
-    icon: 'server',
-    description: 'Доступность сервисов платформы: ядра, раннера контестов, лайв-кодинга и хранилища.',
-  },
   'system-log': {
     title: 'Журнал системы',
     icon: 'journal',
@@ -103,8 +88,7 @@ const roleNav: Record<Role, NavItem[]> = {
   ],
   MANAGER: [
     { label: 'Панель найма', icon: 'grade', to: { name: 'hiring-analytics' } },
-    stub('productivity'),
-    stub('reports'),
+    { label: 'Продуктивность', icon: 'chart', to: { name: 'productivity-analytics' } },
     { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
     { label: 'Отклики', icon: 'send', to: { name: 'applications' } },
     { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
@@ -112,7 +96,7 @@ const roleNav: Record<Role, NavItem[]> = {
     { label: 'Сотрудники', icon: 'users', to: { name: 'persons' } },
   ],
   ADMIN: [
-    stub('services'),
+    { label: 'Состояние кластера', icon: 'server', to: { name: 'admin-cluster' } },
     stub('system-log'),
     { label: 'Справочники', icon: 'book', to: { name: 'admin-companies' } },
     { label: 'Пользователи', icon: 'users', to: { name: 'persons' } },
