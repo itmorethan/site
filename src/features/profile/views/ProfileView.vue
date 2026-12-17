@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { roleDisplayLabel } from '@/app/navigation'
 import { can } from '@/app/permissions'
 import { useCandidateDocuments } from '@/features/applications/useCandidateDocuments'
 import { useSession } from '@/features/auth/useSession'
@@ -11,7 +10,7 @@ import ProfileInfoCard from '@/features/profile/components/ProfileInfoCard.vue'
 import ProfilePasswordCard from '@/features/profile/components/ProfilePasswordCard.vue'
 import { useDeleteAccount } from '@/features/profile/queries'
 import { useNotifications } from '@/shared/composables/useNotifications'
-import { BaseButton, BaseCard, ConfirmModal, StatusBadge } from '@/shared/ui'
+import { BaseButton, BaseCard, ConfirmModal } from '@/shared/ui'
 
 type ProfileTab = 'profile' | 'resumes' | 'forms'
 
@@ -53,14 +52,7 @@ async function confirmDelete() {
 <template>
   <div class="page">
     <div class="page-header">
-      <div>
-        <h1>Личный кабинет</h1>
-        <div v-if="person" class="row profile-meta">
-          <StatusBadge tone="info" :label="roleDisplayLabel[person.role]" />
-          <span v-if="person.company" class="muted">Компания: {{ person.company.name }}</span>
-          <span v-if="person.team" class="muted">Команда: {{ person.team.name }}</span>
-        </div>
-      </div>
+      <h1>Личный кабинет</h1>
     </div>
 
     <div v-if="isCandidate" class="tabs" role="tablist" aria-label="Разделы личного кабинета">
@@ -104,13 +96,12 @@ async function confirmDelete() {
       <div class="stack">
         <ProfilePasswordCard />
 
-        <BaseCard v-if="canDeleteAccount" class="danger-card">
-          <h2>Удаление аккаунта</h2>
-          <p class="secondary">
-            Это действие необратимо: учётная запись будет удалена, а текущая сессия завершена.
-          </p>
-          <div class="row">
-            <BaseButton variant="danger" @click="deleteModalOpen = true">Удалить аккаунт</BaseButton>
+        <BaseCard v-if="canDeleteAccount" title="Удаление аккаунта">
+          <div class="danger-zone">
+            <p class="secondary">
+              Это действие необратимо: учётная запись будет удалена, а текущая сессия завершена.
+            </p>
+            <BaseButton variant="danger" icon="trash" @click="deleteModalOpen = true">Удалить аккаунт</BaseButton>
           </div>
         </BaseCard>
       </div>
@@ -132,10 +123,6 @@ async function confirmDelete() {
 </template>
 
 <style scoped>
-.profile-meta {
-  margin-top: var(--space-s);
-}
-
 .tabs {
   display: flex;
   gap: var(--space-s);
@@ -190,8 +177,11 @@ async function confirmDelete() {
   align-items: start;
 }
 
-.danger-card {
-  border-color: var(--color-danger-soft);
+.danger-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-m);
 }
 
 @media (max-width: 820px) {

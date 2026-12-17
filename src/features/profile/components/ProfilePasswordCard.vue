@@ -54,8 +54,7 @@ async function savePassword() {
 </script>
 
 <template>
-  <BaseCard>
-    <h2>Смена пароля</h2>
+  <BaseCard title="Смена пароля">
     <form class="stack" novalidate @submit.prevent="savePassword">
       <BaseInput
         v-model="currentPassword"
