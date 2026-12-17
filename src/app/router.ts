@@ -56,7 +56,7 @@ export const router = createRouter({
           path: 'vacancies',
           name: 'vacancies',
           component: () => import('@/features/vacancies/views/VacanciesView.vue'),
-          meta: { public: true },
+          meta: { public: true, roles: ROLES.VACANCIES },
         },
         {
           path: 'vacancies/new',
@@ -69,7 +69,7 @@ export const router = createRouter({
           name: 'vacancy-detail',
           component: () => import('@/features/vacancies/views/VacancyDetailView.vue'),
           props: true,
-          meta: { public: true },
+          meta: { public: true, roles: ROLES.VACANCIES },
         },
         {
           path: 'vacancies/:vacancyId/edit',
@@ -231,6 +231,11 @@ export const router = createRouter({
           path: 'profile',
           name: 'profile',
           component: () => import('@/features/profile/views/ProfileView.vue'),
+        },
+        {
+          path: 'notifications',
+          name: 'notifications',
+          component: () => import('@/features/notifications/views/NotificationsView.vue'),
         },
         {
           path: 'interviews',

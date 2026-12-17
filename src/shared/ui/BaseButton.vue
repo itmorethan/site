@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import type { IconName } from './icons'
@@ -40,8 +41,8 @@ const {
   iconRight?: IconName
 }>()
 
-const resolvedVariant = variant === 'ghost' ? 'tertiary' : variant
-const iconSize = size === 'sm' ? 16 : 20
+const resolvedVariant = computed(() => (variant === 'ghost' ? 'tertiary' : variant))
+const iconSize = computed(() => (size === 'sm' ? 16 : 20))
 </script>
 
 <template>

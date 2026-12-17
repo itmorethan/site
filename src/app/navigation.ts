@@ -27,36 +27,6 @@ export const stubSections = {
     description:
       'Поиск по базе кандидатов со стеком, грейдом и результатами контестов, чтобы пригласить человека на вакансию команды.',
   },
-  productivity: {
-    title: 'Продуктивность',
-    icon: 'chart',
-    description: 'Метрики команд и сотрудников за период: активность в репозиториях, задачи, динамика.',
-  },
-  reports: {
-    title: 'Отчёты',
-    icon: 'report',
-    description: 'Выгрузка отчётов по найму и продуктивности в PDF и XLSX за выбранный период.',
-  },
-  services: {
-    title: 'Состояние сервисов',
-    icon: 'server',
-    description: 'Доступность сервисов платформы: ядра, раннера контестов, лайв-кодинга и хранилища.',
-  },
-  'system-log': {
-    title: 'Журнал системы',
-    icon: 'journal',
-    description: 'Журнал действий пользователей и системных событий с фильтрами по дате, роли и типу события.',
-  },
-  settings: {
-    title: 'Настройки',
-    icon: 'settings',
-    description: 'Общие настройки платформы: шаблоны писем, веса рекомендательной оценки по умолчанию, интеграции.',
-  },
-  notifications: {
-    title: 'Уведомления',
-    icon: 'bell',
-    description: 'Все уведомления о новых откликах, этапах отбора, интервью и решениях в одном месте.',
-  },
 } as const satisfies Record<string, { title: string; icon: IconName; description: string }>
 
 export type StubSection = keyof typeof stubSections
@@ -97,14 +67,12 @@ const roleNav: Record<Role, NavItem[]> = {
   ],
   DEVELOPER: [
     { label: 'Мои метрики', icon: 'chart', to: { name: 'my-analytics' } },
-    { label: 'Внутренние вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
     { label: 'Моя команда', icon: 'team', to: { name: 'teams' } },
     { label: 'Мой профиль', icon: 'user', to: { name: 'profile' } },
   ],
   MANAGER: [
     { label: 'Панель найма', icon: 'grade', to: { name: 'hiring-analytics' } },
-    stub('productivity'),
-    stub('reports'),
+    { label: 'Продуктивность', icon: 'chart', to: { name: 'productivity-analytics' } },
     { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
     { label: 'Отклики', icon: 'send', to: { name: 'applications' } },
     { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
@@ -112,8 +80,7 @@ const roleNav: Record<Role, NavItem[]> = {
     { label: 'Сотрудники', icon: 'users', to: { name: 'persons' } },
   ],
   ADMIN: [
-    stub('services'),
-    stub('system-log'),
+    { label: 'Состояние кластера', icon: 'server', to: { name: 'admin-cluster' } },
     { label: 'Справочники', icon: 'book', to: { name: 'admin-companies' } },
     { label: 'Пользователи', icon: 'users', to: { name: 'persons' } },
     { label: 'Вакансии', icon: 'briefcase', to: { name: 'vacancies' } },
@@ -122,7 +89,6 @@ const roleNav: Record<Role, NavItem[]> = {
     { label: 'Задачи', icon: 'task', to: { name: 'tasks' } },
     { label: 'Интервью', icon: 'video', to: { name: 'interviews' } },
     { label: 'Команды', icon: 'team', to: { name: 'teams' } },
-    stub('settings'),
   ],
 }
 
